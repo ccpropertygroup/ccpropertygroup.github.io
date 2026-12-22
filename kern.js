@@ -90,7 +90,7 @@ const taakRij = (t, metPand) => `<li class="vink ${t.klaar ? 'k' : ''}"><input t
 const opTijd = (a, b) => (a.klaar ? 1 : 0) - (b.klaar ? 1 : 0) || (a.tegen || '9').localeCompare(b.tegen || '9');
 
 /* ---- tekenen ---- */
-const V = {}, ROUTE = {home: ['home', 'home'], uren: ['uren', 'uren'], kilometers: ['ritten', 'uren'], kosten: ['kosten', 'geld'], vast: ['vast', 'geld'], facturen: ['facturen', 'geld'], jaar: ['jaar', 'geld'], vooruit: ['vooruit', 'geld'], agenda: ['agenda', 'agenda'], contacten: ['contacten', ''], documenten: ['documenten', ''],
+const V = {}, ROUTE = {home: ['home', 'home'], week: ['week', 'home'], uren: ['uren', 'uren'], kilometers: ['ritten', 'uren'], kosten: ['kosten', 'geld'], vast: ['vast', 'geld'], facturen: ['facturen', 'geld'], jaar: ['jaar', 'geld'], vooruit: ['vooruit', 'geld'], agenda: ['agenda', 'agenda'], contacten: ['contacten', ''], documenten: ['documenten', ''],
   kempenstede: ['ki', 'ki'], 'kempenstede-panden': ['panden', 'ki'], 'kempenstede-kosten': ['kosten', 'ki'], 'kempenstede-vast': ['vast', 'ki'], 'kempenstede-jaar': ['jaar', 'ki']};
 const LAAD = main.innerHTML;
 function teken(dwing) {

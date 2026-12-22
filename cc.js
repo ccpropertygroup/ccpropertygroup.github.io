@@ -44,9 +44,25 @@ ${inst === 'available' && !ls('cc-geenapp') ? '<div class="note" style="margin:1
 ${meldVraag()}
 ${aandacht()}
 <div class="two"><section><h2>${uur(tot)} voor DDA in ${fd(nu, {month: 'long'})}</h2>${urenBalk(dda, doel)}<p class="sm" style="margin-top:8px">Te factureren: <b class="br">${eur(tot * I('tarief', 0))}</b> exclusief btw${doel ? ` <span class="mut">· doel ${uur(Math.round(doel))} per maand</span>` : ''}</p><p class="sm">Na kosten blijft er deze maand <b class="${cc.in - cc.uit < 0 ? 'red' : 'br'}">${eur(cc.in - cc.uit)}</b> over in CC.</p></section>
-<section><h2>Straks</h2>${straks.length ? straks.map(e => `<div class="stk"><span class="mut sm">${e.d <= nu ? 'vandaag' : e.d === dPlus(nu, 1) ? 'morgen' : kort(e.d)}</span>${evHtml(e)}</div>`).join('') : '<p class="mut">Niets gepland. Zet een afspraak in de agenda.</p>'}</section>
+<section><div class="top"><h2>Straks</h2><a class="btn" href="#week">Weekoverzicht</a></div>${straks.length ? straks.map(e => `<div class="stk"><span class="mut sm">${e.d <= nu ? 'vandaag' : e.d === dPlus(nu, 1) ? 'morgen' : kort(e.d)}</span>${evHtml(e)}</div>`).join('') : '<p class="mut">Niets gepland. Zet een afspraak in de agenda.</p>'}</section>
 <section><div class="top"><h2>Te doen</h2><button class="btn" data-do="taak">+ Taak</button></div>${open.length ? `<ul class="list">${open.map(t => taakRij(t, 1)).join('')}</ul>` : '<p class="mut">Niets open. Voeg een taak toe voor jezelf of voor Seppe.</p>'}${af.length ? `<details><summary class="mut">Klaar (${af.length})</summary><ul class="list">${af.map(t => taakRij(t, 1)).join('')}</ul></details>` : ''}</section>
 <section class="kp" data-f="k"><div class="top"><h2>Kempenstede</h2><a class="btn" href="#kempenstede">Openen</a></div>${reno.length ? reno.map(renoKaart).join('') : '<p class="mut">Geen renovaties bezig.</p>'}</section></div>`;
+};
+
+/* ---- weekoverzicht ---- vanaf zaterdag de volgende week, anders deze week; de melding op zondag komt hier uit */
+V.week = () => {
+  const nu = vandaag(), wd = (dag(nu).getDay() + 6) % 7, ma = dPlus(maandag(nu), wd > 4 ? 7 : 0), zo = dPlus(ma, 6), m = nu.slice(0, 7), a = afspraken();
+  const dagen = [0, 1, 2, 3, 4, 5, 6].map(i => dPlus(ma, i)).filter(d => d >= nu).map(d => [d, a.filter(e => e.d <= d && (e.tot || e.d) >= d)]).filter(x => x[1].length), n = som(dagen, x => x[1].length), na = n < 4 ? a.filter(e => e.d > zo).slice(0, 6) : [];
+  const dz = D.uren.filter(u => u.datum >= maandag(nu) && u.datum <= nu), dda = ddaUren(m), tk = D.taken.filter(t => !t.klaar).sort(opTijd).slice(0, 10), reno = D.panden.filter(p => p.status === 'renovatie');
+  const rij = (d, e) => `<div class="wk ${d === nu ? 'nu' : ''}"><div><b>${dag(d).getDate()}</b>${fd(d, {weekday: 'short'})}</div><div>${e.map(evHtml).join('')}</div></div>`;
+  const kw = [1, 4, 7, 10].includes(+zo.slice(5, 7)) && nu <= zo.slice(0, 8) + '25' ? zo.slice(0, 8) + '25' : '';
+  return `<p><a href="#home" class="mut">‹ Vandaag</a></p><div class="top" style="margin-top:8px"><div><h1>Jullie week</h1><p class="mut">${fd(ma, {day: 'numeric', month: 'long'})} tot ${fd(zo, {day: 'numeric', month: 'long'})}</p></div></div>
+<section style="margin-top:14px">${dagen.length ? dagen.map(x => rij(...x)).join('') : '<p class="mut">Geen lessen of afspraken.</p>'}</section>
+${na.length ? `<section><h2>Daarna</h2>${na.map(e => `<div class="stk"><span class="mut sm">${kort(e.d)}</span>${evHtml(e)}</div>`).join('')}</section>` : ''}
+${aandacht()}
+<div class="two"><section><h2>Uren</h2>${dz.length || dda.length ? `${urenBalk(dda, I('doel', 0) / 12)}<p class="sm" style="margin-top:8px">${uur(som(dda, u => u.uren))} voor DDA in ${fd(nu, {month: 'long'})}, goed voor <b class="br">${eur(som(dda, u => u.uren) * I('tarief', 0))}</b> exclusief btw. Deze week werkten jullie ${uur(som(dz, u => u.uren))}.</p>` : '<p class="mut">Nog geen uren ingevuld deze maand.</p>'}${kw ? `<p class="sm">De btw-aangifte van het vorige kwartaal moet tegen ${fd(kw, {day: 'numeric', month: 'long'})} binnen zijn. <a href="#jaar">Bekijk de schatting</a></p>` : ''}</section>
+<section><h2>Te doen</h2>${tk.length ? `<ul class="list">${tk.map(t => taakRij(t, 1)).join('')}</ul>` : '<p class="mut">Niets open.</p>'}</section>
+${reno.length ? `<section data-f="k"><h2>Renovaties</h2>${reno.map(renoKaart).join('')}</section>` : ''}</div>`;
 };
 
 /* ---- uren ---- */

@@ -1,4 +1,4 @@
-/* Meldingen op dit toestel. De app meldt het toestel aan in toestellen/<id> {wie, token, vooraf (minuten), les, avond, geld, nieuw};
+/* Meldingen op dit toestel. De app meldt het toestel aan in toestellen/<id> {wie, token, vooraf (minuten), les, avond, week, geld, nieuw};
    het Apps Script CC herinneringen kijkt om de 5 minuten wat er te melden is en stuurt het via Firebase. sw.js toont de melding. */
 const kanMelden = () => 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
 const meldInst = () => { try { return JSON.parse(ls('cc-meld') || 'null'); } catch { return null; } };
@@ -8,7 +8,7 @@ const VOORAF = [['0', 'Niet'], ['15', '15 minuten vooraf'], ['30', '30 minuten v
 async function meldAan(v, stil) {
   if (Notification.permission !== 'granted' && (stil || await Notification.requestPermission() !== 'granted')) throw new Error('Je toestel houdt meldingen van deze app tegen. Zet ze aan bij de instellingen van je toestel, onder Apps of Sites, en probeer opnieuw.');
   let token; try { token = await window.meldAdres(); } catch { throw new Error(navigator.onLine ? 'Dit toestel laat geen meldingen toe voor deze app. Gebruik de app op je startscherm.' : 'Geen internet. Probeer opnieuw als je verbinding hebt.'); }
-  const o = {aan: true, vooraf: +v.vooraf, les: v.les !== false, avond: v.avond !== false, geld: v.geld !== false}, wie = ik(), {aan, ...r} = o;
+  const o = {aan: true, vooraf: +v.vooraf, les: v.les !== false, avond: v.avond !== false, week: v.week !== false, geld: v.geld !== false}, wie = ik(), {aan, ...r} = o;
   await db.doc('toestellen/' + toestelId()).set({...r, wie, token, op: new Date().toISOString(), nieuw: !stil});
   ls('cc-meld', JSON.stringify({...o, wie, token, op: Date.now()}));
 }
@@ -23,12 +23,12 @@ FORM.meld = () => {
   if (!kanMelden()) { melding('Dit toestel laat hier geen meldingen toe. Gebruik de app op je startscherm.'); return; }
   const m = meldInst() || {}, jn = b => b === false ? 'Nee' : 'Ja', k = ik() === 'Kaelan';
   return {titel: 'Meldingen op dit toestel', f: 'c', uitleg: `Je krijgt meldingen voor ${ik()} en voor jullie allebei. Zet ze op elk toestel apart aan.`,
-    v: {aan: m.aan === false ? 'Uit' : 'Aan', vooraf: String(m.vooraf ?? 60), les: jn(m.les), avond: jn(m.avond), geld: jn(m.geld)},
-    velden: [['aan', 'Meldingen', 'seg', ['Aan', 'Uit']], ['vooraf', 'Voor een afspraak begint', 'sel', VOORAF], k && ['les', 'Ook voor je lessen en examens', 'seg', ['Ja', 'Nee']], ['avond', 'Om 20 uur: wat staat er morgen op het programma', 'seg', ['Ja', 'Nee']], ['geld', 'Btw, facturen en een vergeten klok', 'seg', ['Ja', 'Nee']]],
-    bij: f => ['vooraf', 'les', 'avond', 'geld'].forEach(x => toon(f, x, f.aan.value === 'Aan' && (x !== 'les' || f.vooraf.value !== '0'))),
+    v: {aan: m.aan === false ? 'Uit' : 'Aan', vooraf: String(m.vooraf ?? 60), les: jn(m.les), avond: jn(m.avond), week: jn(m.week), geld: jn(m.geld)},
+    velden: [['aan', 'Meldingen', 'seg', ['Aan', 'Uit']], ['vooraf', 'Voor een afspraak begint', 'sel', VOORAF], k && ['les', 'Ook voor je lessen en examens', 'seg', ['Ja', 'Nee']], ['avond', 'Om 20 uur: wat staat er morgen op het programma', 'seg', ['Ja', 'Nee']], ['week', 'Op zondagavond: jullie weekoverzicht', 'seg', ['Ja', 'Nee']], ['geld', 'Btw, facturen en een vergeten klok', 'seg', ['Ja', 'Nee']]],
+    bij: f => ['vooraf', 'les', 'avond', 'week', 'geld'].forEach(x => toon(f, x, f.aan.value === 'Aan' && (x !== 'les' || f.vooraf.value !== '0'))),
     async bewaar(n) {
       if (n.aan === 'Uit') { await meldUit(); melding('Meldingen staan uit op dit toestel'); teken(true); return; }
-      await meldAan({vooraf: n.vooraf, les: n.les !== 'Nee', avond: n.avond === 'Ja', geld: n.geld === 'Ja'});
+      await meldAan({vooraf: n.vooraf, les: n.les !== 'Nee', avond: n.avond === 'Ja', week: n.week === 'Ja', geld: n.geld === 'Ja'});
       melding('Meldingen staan aan. Binnen 10 minuten krijg je een eerste melding.'); teken(true);
     }};
 };
