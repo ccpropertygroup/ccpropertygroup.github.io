@@ -72,9 +72,9 @@ async function start(h) {
   eigenaar = await u?.isOwner?.().catch(() => false) ?? false;
   db = await window.claude?.use?.('db') ?? null;
   if (!db) { fout = 'De gegevens zijn nu niet bereikbaar. Log opnieuw in.'; teken(); return; }
-  const heb = new Set(), t = setTimeout(() => { if (!klaar) { fout = 'De gegevens laden traag. Controleer je verbinding.'; teken(); } }, 10000);
+  let straks = 0; const heb = new Set(), t = setTimeout(() => { if (!klaar) { fout = 'De gegevens laden traag. Controleer je verbinding.'; teken(); } }, 10000);
   const er = () => { clearTimeout(t); fout = 'De verbinding met de gegevens is weg. Sluit de app en open ze opnieuw.'; teken(); };
-  const ok = k => { heb.add(k); if (heb.size >= COLS.length + 4 && !klaar) { klaar = true; clearTimeout(t); fout = ''; if (h?.sheet) { teken(); formulier(h.sheet.type, h.sheet.id, h.sheet.v); return; } } if (klaar) { S.naKost?.(); teken(); } };
+  const ok = k => { heb.add(k); if (heb.size >= COLS.length + 4 && !klaar) { klaar = true; clearTimeout(t); fout = ''; if (h?.sheet) { teken(); formulier(h.sheet.type, h.sheet.id, h.sheet.v); return; } } if (klaar) { S.naKost?.(); straks ||= setTimeout(() => { straks = 0; teken(); }, 30); } }; // wijzigingen die samen binnenkomen: één keer tekenen
   for (const c of [...COLS, 'klok']) db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({...d.data(), id: d.id})); if (c === 'klok') volgRit(); ok(c); }, er);
   db.doc('instellingen/app').onSnapshot(s => { D.inst = s.data() || {}; ok('inst'); }, er);
   db.doc('sync/google').onSnapshot(s => { D.goog = s.data() || null; ok('goog'); }, er);

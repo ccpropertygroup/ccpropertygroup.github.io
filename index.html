@@ -12,9 +12,14 @@
 <link rel="icon" href="icoon-192.png">
 <link rel="apple-touch-icon" href="icoon-apple.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Marcellus&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500&display=swap&text=0123456789">
+<link rel="preload" href="letters/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="letters/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/firebase.js">
+<link rel="modulepreload" href="config.js">
 <style>
+@font-face{font-family:Jost;font-weight:100 900;font-display:swap;src:url(letters/jost.woff2) format('woff2')}
+@font-face{font-family:Marcellus;font-weight:400;font-display:swap;src:url(letters/marcellus.woff2) format('woff2')}
+@font-face{font-family:'Bodoni Moda';font-weight:500;font-display:swap;src:url(letters/bodoni.woff2) format('woff2');unicode-range:U+30-39}
 :root{color-scheme:only dark;--bg:#050403;--pan:#13100c;--pan2:#1d1812;--line:#33291d;--ink:#f3ebdf;--mut:#b3a38c;--br:#c99b64;--brl:#ecc897;--k:#ecc897;--s:#8fb0c4;--red:#ef7d66;--serif:'Bodoni Moda',Marcellus,Georgia,serif;--b1:#dcb079;--b2:#b98850;--safe:env(safe-area-inset-bottom,0px)}
 [data-f=k]{--br:#aab1b2;--brl:#e4e8e7;--b1:#e2e6e5;--b2:#a4abac;--pan:#101112;--pan2:#1a1c1d;--line:#2e3132;--mut:#a9adac}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}

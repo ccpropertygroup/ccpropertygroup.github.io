@@ -38,7 +38,7 @@ async function roep(t, i) {
 }
 const gcFout = e => ({offline: 'Geen internet. Je ziet de agenda zoals ze laatst was.', toegang: 'Log opnieuw in om de agenda bij te werken.', cc: 'De agenda “Kaelan & Seppe” staat niet in dit Google-account.'}[e?.code] || 'Google Agenda reageert nu niet. Probeer het later opnieuw.');
 async function kalenders() { const l = (await roep('list_calendars', {})).calendars || []; if (!l.some(c => c.summary === CAL)) throw {code: 'cc'}; return l; }
-let laatst = 0;
+let laatst = 0, nogDuwen = false; // nogDuwen: er kwam een afspraak bij terwijl de agenda net bijwerkte
 async function haal() {
   if (bezig || !mcp) return; bezig = true; syncT = ''; if (S.v === 'agenda') teken();
   try {
@@ -57,10 +57,10 @@ async function haal() {
     }
     ls('cc-gc', '1'); laatst = Date.now();
     if (!D.goog || JSON.stringify(D.goog.items) !== JSON.stringify(items.slice(0, 700)) || Date.now() - new Date(D.goog.op) > 6e5) await zet('sync', 'google', {op: new Date().toISOString(), items: items.slice(0, 700)});
-  } catch (e) { syncT = gcFout(e); } finally { bezig = false; if (S.v === 'agenda' || S.v === 'home') teken(); }
+  } catch (e) { syncT = gcFout(e); } finally { bezig = false; if (S.v === 'agenda' || S.v === 'home') teken(); if (nogDuwen) setTimeout(duw, 0); }
 }
 async function duw(nieuw) {
-  if (bezig || !mcp) return; bezig = true; syncT = ''; teken(); let n = 0;
+  if (bezig) { nogDuwen = true; return; } if (!mcp) return; nogDuwen = false; bezig = true; syncT = ''; teken(); let n = 0;
   try {
     const c = (await kalenders()).find(c => c.summary === CAL), los = D.agenda.filter(e => !e.gid && e.id !== nieuw?.id); if (nieuw) los.push(nieuw);
     for (const e of los) {

@@ -19,7 +19,8 @@ const num = v => {
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
   return parseFloat(t) || 0;
 };
-const nf = (n, d = 0, m = d) => new Intl.NumberFormat('nl-BE', {minimumFractionDigits: d, maximumFractionDigits: m}).format(n);
+const NF = {}, DF = {}; // een Intl-object maken is traag, dus elk soort maar één keer
+const nf = (n, d = 0, m = d) => (NF[d + '-' + m] ||= new Intl.NumberFormat('nl-BE', {minimumFractionDigits: d, maximumFractionDigits: m})).format(n);
 const eur = n => { n = Math.round(n); return (n < 0 ? '−' : '') + '€ ' + nf(Math.abs(n)); };
 const eur2 = n => (n < 0 ? '−' : '') + '€ ' + nf(Math.abs(n), 2);
 const uur = n => nf(n, 0, 2) + ' u';
@@ -27,7 +28,7 @@ const p2 = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 const vandaag = () => iso(new Date());
 const dag = s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d || 1); };
-const fd = (s, o) => new Intl.DateTimeFormat('nl-BE', o).format(typeof s === 'string' ? dag(s) : s);
+const fd = (s, o) => (DF[JSON.stringify(o)] ||= new Intl.DateTimeFormat('nl-BE', o)).format(typeof s === 'string' ? dag(s) : s);
 const lang = s => fd(s, {weekday: 'long', day: 'numeric', month: 'long'});
 const kort = s => fd(s, {day: 'numeric', month: 'short'});
 const kortj = s => fd(s, {day: 'numeric', month: 'short', year: 'numeric'});
