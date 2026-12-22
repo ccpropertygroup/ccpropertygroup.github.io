@@ -8,5 +8,5 @@ Installeerbare webapp (geen build). Een push naar `main` zet ze via GitHub Pages
 - `vendor/firebase.js` is firebase 13.5.1, gebundeld met esbuild (enkel de functies die `web.js` invoert). `vendor/pdf.js` is jsPDF 4.2.1 met de letters Jost, Marcellus en Bodoni Moda, en laadt pas bij het eerste dossier.
 - Nieuw bestand toegevoegd? Zet het ook in `VAST` in `sw.js` en verhoog `C`.
 - CC is brons, Kempenstede is zilver. Teksten in het Nederlands, met je en jij.
-- Agenda en reservekopie lopen via een Apps Script in het CC-account (adres in `config.js`). Het script controleert het inlogbewijs van Firebase en kent de acties list_calendars, list_events, create_event, update_event, delete_event, reservekopie en bestand.
+- Agenda en reservekopie lopen via twee Apps Scripts in het CC-account (adressen in `config.js`): `AGENDA` (list_calendars, list_events, create_event, update_event, delete_event) en `KOPIE` (reservekopie, bestand). Ze controleren het inlogbewijs van Firebase. Breid de rechten van een bestaand script niet uit: Google toont dan een foutpagina in plaats van de toestemming. Maak liever een nieuw script en gebruik daar Nieuwe implementatie.
 - Samsung Internet kleurt donkere sites zelf bij. Daarom staan `color-scheme` (meta en CSS) en een `prefers-color-scheme: dark`-regel in `index.html`; laat die staan.
