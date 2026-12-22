@@ -1,4 +1,6 @@
 /* Laadt eerst. Geeft de app dezelfde aanspreekpunten als vroeger in Claude (db, assets, downloads, mcp), nu met Firebase erachter: zie web.js */
+/* een punt achter het adres of de vertaalde versie van Google is een ander adres, en daar mag je niet inloggen */
+if (location.hostname.includes('ccpropertygroup') && location.hostname !== 'ccpropertygroup.github.io') location.replace('https://ccpropertygroup.github.io/' + location.hash);
 window.wacht_op = {};
 window.claude = {use: n => (window.wacht_op[n] ||= Promise.withResolvers ? Promise.withResolvers() : (() => { const o = {}; o.promise = new Promise((a, b) => { o.resolve = a; o.reject = b; }); return o; })()).promise};
 window.geef = (n, v) => { window.claude.use(n); window.wacht_op[n].resolve(v); };
