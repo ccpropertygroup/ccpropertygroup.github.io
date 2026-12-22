@@ -60,6 +60,13 @@ document.addEventListener('click', async e => {
 });
 function bewaarBestand(naam, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = naam; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 
+/* ---- meldingen ---- het adres van dit toestel bij Firebase, pas geladen als je meldingen aanzet */
+let ma = null;
+window.meldAdres = async () => {
+  const m = await import('./vendor/melding.js'); if (!await m.isSupported()) throw new Error('kan niet');
+  ma ||= m.getMessaging(m.initializeApp(config)); return m.getToken(ma, {serviceWorkerRegistration: await navigator.serviceWorker.ready});
+};
+
 /* ---- Google Agenda en reservekopie, via twee Apps Scripts in het CC-account ---- */
 const mcp = AGENDA ? {async callTool(_, actie, invoer) {
   if (!navigator.onLine) throw {code: 'offline'};

@@ -1,7 +1,7 @@
 /* Kempenstede: overzicht, panden, berekening, renovatie, materiaal en foto's */
 const STAT = {bekijken: 'Te bekijken', bod: 'Bod gedaan', gekocht: 'Aangekocht', renovatie: 'In renovatie', tekoop: 'Te koop', verkocht: 'Verkocht', verhuurd: 'Verhuurd', afgevallen: 'Afgevallen'};
 const BEZIT = ['gekocht', 'renovatie', 'tekoop'], FASE = ['Voor', 'Tijdens', 'Na'];
-const kiKop = () => `<div class="top" style="margin-bottom:0"><h1>Kempenstede</h1></div>${tabs([['kempenstede', 'Overzicht'], ['kempenstede-panden', 'Panden'], ['kempenstede-kosten', 'Kosten'], ['kempenstede-vast', 'Vaste kosten'], ['kempenstede-jaar', 'Jaar']])}`;
+const kiKop = () => `<div class="top" style="margin-bottom:0"><h1>Kempenstede</h1><button class="btn" data-do="bod">Bereken een bod</button></div>${tabs([['kempenstede', 'Overzicht'], ['kempenstede-panden', 'Panden'], ['kempenstede-kosten', 'Kosten'], ['kempenstede-vast', 'Vaste kosten'], ['kempenstede-jaar', 'Jaar']])}`;
 
 /* ---- rekenen ---- */
 function calc(p) {
@@ -103,8 +103,26 @@ function uitHtml(p) {
   if (!(hu ? c.huur : c.bruto)) return `<span class="mut">Totale kost</span><strong class="gr">${eur(c.kost)}</strong><p class="mut" style="margin-bottom:14px">Vul de ${hu ? 'huur per maand' : 'verkoopprijs'} in om ${hu ? 'te zien wat er overblijft' : 'de winst te zien'}.</p>${kostB}`;
   if (hu) return `<span class="mut">Over per maand, na de lening</span><strong class="gr ${c.cash < 0 ? 'red' : 'br'}">${eur(c.cash)}</strong><p class="mut" style="margin-bottom:14px">Bruto rendement ${nf(c.rend * 100, 1)} %</p>${kostB}<table>${r('Totale kost', eur(c.kost))}${r('Eigen geld nodig', eur(c.eigen))}${r('Lening', eur(c.lening))}${r('Afbetaling per maand', eur(c.last))}${r('Huur per jaar', eur(c.huur * 12))}</table>`;
   const d = I('aandeel', 49);
-  return `<span class="mut">Winst na belasting</span><strong class="gr ${c.na < 0 ? 'red' : 'br'}">${eur(c.na)}</strong><p class="mut" style="margin-bottom:14px">Marge ${nf(c.marge * 100, 1)} % op de kost, voor belasting</p>${kostB}<table>${r('Totale kost', eur(c.kost))}${r('Verkoop na makelaar', eur(c.netto))}${r('Winst voor belasting', eur(c.winst), c.winst < 0 ? 'red' : '')}${r('Belasting', eur(c.bel))}${c.na > 0 ? r(`Deel van CC (${nf(d)} %)`, eur(c.na * d / 100)) : ''}${r('Eigen geld nodig', eur(c.eigen))}${r(`Hoogste aankoopprijs voor ${nf(num(p.marge), 0, 1)} % marge`, '<b class="br">' + eur(c.max) + '</b>')}</table>`;
+  const kies = ['bekijken', 'bod'].includes(p.status) && c.max > 0, v = c.max - c.a;
+  return `${kies ? `<div class="hb"><span class="mut">Hoogste bod voor ${nf(num(p.marge), 0, 1)} % marge</span><strong>${eur(c.max)}</strong>${c.a ? `<small class="${v < -500 ? 'red' : 'mut'}">${Math.abs(v) <= 500 ? 'gelijk aan je aankoopprijs' : eur(Math.abs(v)) + (v < 0 ? ' onder' : ' boven') + ' je aankoopprijs'}</small>` : ''}</div>` : ''}<span class="mut">Winst na belasting</span><strong class="gr ${c.na < 0 ? 'red' : 'br'}">${eur(c.na)}</strong><p class="mut" style="margin-bottom:14px">Marge ${nf(c.marge * 100, 1)} % op de kost, voor belasting</p>${kostB}<table>${r('Totale kost', eur(c.kost))}${r('Verkoop na makelaar', eur(c.netto))}${r('Winst voor belasting', eur(c.winst), c.winst < 0 ? 'red' : '')}${r('Belasting', eur(c.bel))}${c.na > 0 ? r(`Deel van CC (${nf(d)} %)`, eur(c.na * d / 100)) : ''}${r('Eigen geld nodig', eur(c.eigen))}${kies ? '' : r(`Hoogste aankoopprijs voor ${nf(num(p.marge), 0, 1)} % marge`, '<b class="br">' + eur(c.max) + '</b>')}</table>`;
 }
+
+/* ---- snel een bod berekenen, zonder pand ---- marge telt op de totale kost, voor belasting; winst is wat er na belasting overblijft */
+function hoogstBod(o) {
+  const b = {...basis('flip'), ...o}, w = calc({...b, aankoop: 0}), inE = o.hoe === 'Winst in €';
+  const ruw = inE ? (w.netto - num(o.winst) / (1 - Math.min(99, num(b.bel)) / 100) - num(o.notaris) - w.ren) / (1 + num(b.reg) / 100) : calc({...b, aankoop: 0}).max;
+  const bod = Math.max(0, Math.floor(ruw / 500) * 500); return {bod, ...calc({...b, aankoop: bod})};
+}
+FORM.bod = () => ({titel: 'Wat mag je bieden?', f: 'k', knop: 'Bewaar als pand', v: {...basis('flip'), hoe: 'Marge in %', onv: 10, winst: '', ...JSON.parse(ls('cc-bod') || '{}')},
+  velden: [[['verkoop', 'Verkoopprijs (€)', 'num'], ['reno', 'Renovatie (€)', 'num']], ['hoe', 'Wat wil je eraan verdienen', 'seg', ['Marge in %', 'Winst in €']], ['marge', 'Marge op de totale kost (%)', 'num'], ['winst', 'Winst na belasting (€)', 'num'], [['notaris', 'Notaris en andere (€)', 'num'], ['onv', 'Onvoorzien (%)', 'num']], [['reg', 'Registratie (%)', 'num'], ['mak', 'Makelaar (%)', 'num']], ['adres', 'Adres, als je het wil bewaren', 'text']],
+  bij(f) {
+    const o = lees(), eu = o.hoe === 'Winst in €'; toon(f, 'marge', !eu); toon(f, 'winst', eu);
+    let u = $('#bodu', f); if (!u) { u = document.createElement('div'); u.id = 'bodu'; u.className = 'hb'; u.setAttribute('aria-live', 'polite'); $('#dt', f).after(u); }
+    const vul = num(o.verkoop) > 0 && (!eu || num(o.winst) > 0), r = vul && hoogstBod(o);
+    u.innerHTML = !vul ? `<span class="mut">Hoogste bod</span><strong>–</strong><small class="mut">Vul de verkoopprijs${eu ? ', de renovatie en je winst' : ' en de renovatie'} in.</small>` : r.bod ? `<span class="mut">Hoogste bod</span><strong>${eur(r.bod)}</strong><small class="mut">${eur(r.bijk)} belasting en notaris, ${eur(r.ren)} renovatie. Alles samen kost het ${eur(r.kost)} en blijft er ${eur(r.na)} winst over na belasting, daarvan ${eur(r.na * I('aandeel', 49) / 100)} voor CC.</small>` : '<span class="mut">Hoogste bod</span><strong class="red">€ 0</strong><small class="mut">Met deze cijfers hou je die winst niet over, zelfs als het pand niets kost.</small>';
+  },
+  check: o => num(o.verkoop) <= 0 ? 'Vul de verkoopprijs in.' : !o.adres ? 'Vul het adres in om dit als pand te bewaren.' : '',
+  async bewaar(n) { const r = hoogstBod(n), x = uid(), g = k => num(n[k]); ls('cc-bod', JSON.stringify({hoe: n.hoe, notaris: g('notaris'), onv: g('onv')})); if (!await zet('panden', x, {...basis('flip'), adres: n.adres, aankoop: r.bod, verkoop: g('verkoop'), reno: g('reno'), notaris: g('notaris'), onv: g('onv'), reg: g('reg'), mak: g('mak'), marge: n.hoe === 'Winst in €' ? Math.round(r.marge * 1000) / 10 : g('marge'), status: 'bekijken'})) return false; location.hash = 'pand-' + x; }});
 
 /* ---- formulieren ---- */
 FORM.pandE = id => {

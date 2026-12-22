@@ -5,7 +5,7 @@ const DO = {
   mnd: n => { S.m = mndPlus(S.m, +n); S.j = S.m.slice(0, 4); teken(true); }, jr: n => { S.j = String(+S.j + +n); teken(true); }, wk: n => { S.w = +n ? dPlus(S.w, +n * 7) : maandag(vandaag()); teken(true); }, tab: t => { S.tab = t; teken(true); }, ga,
   ...Object.fromEntries(['uur', 'kost', 'rit', 'vast', 'fact', 'ink', 'taak', 'ag', 'gev', 'contact', 'doc', 'mat', 'fotoZ'].map(k => [k, id => formulier(k, id)])),
   installeer: async () => { const p = desk; if (!p) return toestel(); desk = null; inst = ''; p.prompt(); await p.userChoice.catch(() => {}); teken(); },
-  geenapp: () => { ls('cc-geenapp', '1'); teken(); }, toestel: () => toestel(),
+  meld: () => formulier('meld'), geenmeld: () => { ls('cc-geenmeld', '1'); teken(); }, bod: () => formulier('bod'), geenapp: () => { ls('cc-geenapp', '1'); teken(); }, toestel: () => toestel(),
   ritstart: () => ritStart(), ritstop: () => ritStop(),
   start: () => klokStart(), stop: w => klokStop(w), saldo: () => formulier('saldo'), dossier: () => formulier('dossier', S.pand), vz: k => { ls('cc-vooruit', k); teken(true); },
   pandN: () => formulier('pandE'), pandE: () => formulier('pandE', S.pand), sync: () => haal(), push: () => duw(),
@@ -81,6 +81,7 @@ async function start(h) {
   db.doc('sync/kopie').onSnapshot(s => { D.kopie = s.data() || null; ok('kopie'); }, er);
   window.claude.use('assets').then(a => { assets = a; if (klaar) teken(); }).catch(() => {});
   window.claude.use('downloads').then(a => { dl = a; if (klaar) teken(); }).catch(() => {});
+  setTimeout(meldVerver, 8000);
   window.claude.use('mcp').then(a => { mcp = a; if (a) { ls('cc-gc', '1'); haal(); setTimeout(() => maakKopie(), 25000); } }).catch(() => {});
 }
 const hot = window.claude?.hot;
