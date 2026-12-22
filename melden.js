@@ -6,20 +6,33 @@ const toestelId = () => { let i = ls('cc-toestel'); if (!i) { i = uid(); ls('cc-
 const VOORAF = [['0', 'Niet'], ['15', '15 minuten vooraf'], ['30', '30 minuten vooraf'], ['60', '1 uur vooraf'], ['120', '2 uur vooraf'], ['180', '3 uur vooraf']];
 
 const HOETOE = 'Je toestel laat deze app nog geen meldingen tonen. Open ccpropertygroup.github.io eens gewoon in je browser (niet via het icoon) en zet daar de meldingen aan: daar zie je de vraag wel. Of houd het CC-icoon ingedrukt, tik op App-info en zet Meldingen aan. Open daarna de app opnieuw, dan gaat de rest vanzelf.';
-/* de vraag van het toestel kan onzichtbaar blijven (Chrome op Android toont ze soms klein, en een app op het startscherm heeft geen adresbalk). Daarom kijken we intussen zelf of het al mag */
+/* De vraag van het toestel kan onzichtbaar blijven, en sommige browsers melden niet dat het antwoord ja was. Daarom vragen we het intussen ook langs twee andere wegen
+   (permissions en pushManager) en zetten we de bevindingen als hulp in toestellen/<id>, zonder token, zodat Claude kan zien waar het vastzit. */
+const metGrens = (p, ms) => Promise.race([Promise.resolve(p).catch(e => 'fout ' + (e?.name || '')), new Promise(r => setTimeout(r, ms, 'geen antwoord'))]);
+async function meldStaat() {
+  const [q, p] = await Promise.all([metGrens(navigator.permissions?.query({name: 'notifications'}).then(x => x.state), 1500), metGrens(navigator.serviceWorker.getRegistration().then(r => r ? r.pushManager.permissionState({userVisibleOnly: true}) : 'geen worker'), 1500)]);
+  return {n: Notification.permission, q: String(q), p: String(p)};
+}
+async function magAl() {
+  if (Notification.permission === 'granted') return true; if (Notification.permission === 'denied') return false; const s = await meldStaat(); if (s.q !== 'granted' && s.p !== 'granted') return false;
+  try { Object.defineProperty(Notification, 'permission', {configurable: true, get: () => 'granted'}); } catch {} return Notification.permission === 'granted';
+}
+async function meldHulp(extra) { try { if (meldInst()?.aan) return; const s = await meldStaat(); await db.doc('toestellen/' + toestelId()).set({wie: ik(), op: new Date().toISOString(), hulp: {...s, app: !!staatOp, ua: navigator.userAgent, merk: (navigator.userAgentData?.brands || []).map(b => b.brand + ' ' + b.version).join(', '), ...extra}}); } catch {} }
 async function magMelden(zeg) {
-  zeg('Wacht op jou…', 'Je toestel vraagt of deze app meldingen mag tonen. Kies Toestaan.'); let klok, hulp;
-  const mag = new Promise(r => { klok = setInterval(() => Notification.permission !== 'default' && r(Notification.permission), 700); }); hulp = setTimeout(() => zeg('Wacht op jou…', 'Zie je geen vraag? ' + HOETOE.slice(HOETOE.indexOf('Open '))), 8000);
-  try { return await Promise.race([Notification.requestPermission(), mag, new Promise(r => setTimeout(r, 12e4, 'default'))]); } finally { clearInterval(klok); clearTimeout(hulp); }
+  zeg('Wacht op jou…', 'Je toestel vraagt of deze app meldingen mag tonen. Kies Toestaan.'); let klok, hulp, antwoord = 'open'; const t0 = Date.now();
+  const vraag = Promise.resolve(Notification.requestPermission()).then(k => { antwoord = k; return k === 'granted' ? k : magAl().then(m => m ? 'granted' : k); }), mag = new Promise(r => { klok = setInterval(async () => { if (Notification.permission === 'denied') r('denied'); else if (await magAl()) r('granted'); }, 1000); });
+  hulp = setTimeout(() => { zeg('Wacht op jou…', 'Zie je geen vraag? ' + HOETOE.slice(HOETOE.indexOf('Open '))); meldHulp({antwoord, sek: 5}); }, 5000);
+  let k = 'default'; try { k = await Promise.race([vraag, mag, new Promise(r => setTimeout(r, 12e4, 'default'))]); } finally { clearInterval(klok); clearTimeout(hulp); }
+  if (k !== 'granted') meldHulp({antwoord, uit: k, sek: Math.round((Date.now() - t0) / 1000)}); return k;
 }
 const MELDSTAP = {laden: 1, worker: 2};
 async function meldAan(v, stil, zeg = () => {}) {
-  if (Notification.permission !== 'granted') {
-    if (stil) throw new Error('geen toestemming');
+  if (stil && !await magAl()) throw new Error('geen toestemming');
+  if (Notification.permission !== 'granted') { // meteen vragen: na een wachttijd telt de tik niet meer
     const k = await magMelden(zeg); if (k !== 'granted') throw new Error(k === 'default' ? HOETOE : 'Je toestel houdt meldingen van deze app tegen. Zet ze aan bij de instellingen van je toestel, onder Apps (deze app en je browser), en open de app opnieuw. De rest gaat dan vanzelf.');
   }
   zeg('Aanmelden…', 'Je toestel wordt aangemeld. Dat duurt hoogstens een minuut.');
-  let token; try { token = await window.meldAdres(); } catch (e) { throw new Error(!navigator.onLine ? 'Geen internet. Probeer opnieuw als je verbinding hebt.' : e?.message === 'kan niet' ? 'Dit toestel laat geen meldingen toe voor deze app. Gebruik de app op je startscherm.' : `Het aanmelden van dit toestel lukte niet (stap ${MELDSTAP[e?.message] || 3}). Sluit de app, open ze opnieuw en probeer nog eens. Lukt het dan nog niet, stuur Claude dan een schermafdruk hiervan.${e?.code || e?.name === 'AbortError' ? ' Code: ' + (e.code && typeof e.code === 'string' ? e.code : e.name) : ''}`); }
+  let token; try { token = await window.meldAdres(); } catch (e) { meldHulp({stap: String(e?.message || '').slice(0, 200), code: String(e?.code || e?.name || '')}); throw new Error(!navigator.onLine ? 'Geen internet. Probeer opnieuw als je verbinding hebt.' : e?.message === 'kan niet' ? 'Dit toestel laat geen meldingen toe voor deze app. Gebruik de app op je startscherm.' : `Het aanmelden van dit toestel lukte niet (stap ${MELDSTAP[e?.message] || 3}). Sluit de app, open ze opnieuw en probeer nog eens. Lukt het dan nog niet, stuur Claude dan een schermafdruk hiervan.${e?.code || e?.name === 'AbortError' ? ' Code: ' + (e.code && typeof e.code === 'string' ? e.code : e.name) : ''}`); }
   const o = {aan: true, vooraf: +v.vooraf, les: v.les !== false, avond: v.avond !== false, week: v.week !== false, geld: v.geld !== false}, wie = ik(), {aan, ...r} = o;
   await db.doc('toestellen/' + toestelId()).set({...r, wie, token, op: new Date().toISOString(), nieuw: !stil});
   ls('cc-meld', JSON.stringify({...o, wie, token, op: Date.now()})); ls('cc-meldwil', '');
@@ -27,8 +40,8 @@ async function meldAan(v, stil, zeg = () => {}) {
 async function meldUit() { ls('cc-meldwil', ''); await db.doc('toestellen/' + toestelId()).delete().catch(() => {}); ls('cc-meld', JSON.stringify({aan: false})); }
 /* bij het openen: is het adres van dit toestel of de gebruiker veranderd, of is het een week geleden, dan opnieuw aanmelden */
 async function meldVerver() {
-  const wil = ls('cc-meldwil'); if (wil && db && navigator.onLine && kanMelden() && Notification.permission === 'granted') { try { await meldAan(JSON.parse(wil)); melding('Meldingen staan aan. Binnen 10 minuten krijg je een eerste melding.'); teken(true); } catch {} return; }
-  const m = meldInst(); if (!m?.aan || !db || !navigator.onLine || !kanMelden() || Notification.permission !== 'granted') return;
+  const wil = ls('cc-meldwil'); if (wil && db && navigator.onLine && kanMelden()) { if (!await magAl()) return meldHulp({antwoord: 'bij openen'}); try { await meldAan(JSON.parse(wil)); melding('Meldingen staan aan. Binnen 10 minuten krijg je een eerste melding.'); teken(true); } catch {} return; }
+  const m = meldInst(); if (!m?.aan || !db || !navigator.onLine || !kanMelden() || !await magAl()) return;
   try { const t = await window.meldAdres(); if (t !== m.token || m.wie !== ik() || Date.now() - m.op > 6048e5) await meldAan(m, true); } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !dlg.open && ls('cc-meldwil')) meldVerver(); });
