@@ -1,6 +1,6 @@
 # CC-app
 
-Installeerbare webapp (geen build). Een push naar `main` zet ze via GitHub Pages online op https://ccpropertygroup.github.io.
+Installeerbare webapp (geen build). Een push naar `main` zet ze via GitHub Pages online op https://ccpropertygroup.github.io. Pages bewaart bestanden 10 minuten; `sw.js` omzeilt dat met `?t=`.
 
 - Deze repo is **openbaar**: zet er nooit gegevens, mailadressen, bedragen of sleutels in.
 - `voor.js` laadt eerst, dan `kern.js` (gegevens, formulieren, tekenen), `cc.js`, `kempenstede.js`, `agenda.js`, `geld.js` (klok, btw per kwartaal, geld vooruit, reservekopie), `dossier.js` (bankdossier als pdf), `start.js`; `web.js` (module) verbindt met Firebase.
