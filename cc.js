@@ -184,5 +184,16 @@ FORM.taak = id => {
 };
 FORM.inst = () => ({titel: 'Instellingen', f: 'c', v: {ik: ik(), btw: 21, reg: 6, mak: 2, bel: 25, eigen: 20, marge: 18, aandeel: 49, ...D.inst},
   velden: [['ik', 'Wie gebruikt dit toestel', 'seg', P], [['tarief', 'Uurtarief DDA (€)', 'num'], ['btw', 'Btw (%)', 'num']], [['doel', 'Doel uren DDA per jaar', 'num'], ['kostplan', 'Begrote kosten CC per jaar (€)', 'num']], [['kmtarief', 'Vergoeding per km (€)', 'num', 'placeholder="leeg = niet tonen"'], ['bel', 'Belasting op winst (%)', 'num']], [['aandeel', 'Deel CC in Kempenstede (%)', 'num'], ['flips', 'Doel flips dit jaar', 'num']], [['reg', 'Registratie (%)', 'num'], ['mak', 'Makelaar (%)', 'num']], [['eigen', 'Eigen geld (%)', 'num'], ['marge', 'Gewenste marge (%)', 'num']]],
-  extra: [['Op je toestel zetten', () => { dlg.close(); setTimeout(toestel, 50); }], ...(dl ? [['Download reservekopie', () => bewaarAls(`CC reservekopie ${vandaag()}.json`, JSON.stringify(Object.fromEntries([...COLS, 'inst'].map(c => [c, D[c]])), null, 1), 'application/json')]] : []), ['Uitloggen', () => window.uitloggen()]],
+  extra: [['Op je toestel zetten', () => { dlg.close(); setTimeout(toestel, 50); }], ...(dl ? [['Download reservekopie', () => bewaarAls(`CC reservekopie ${vandaag()}.json`, JSON.stringify(Object.fromEntries([...COLS, 'inst'].map(c => [c, D[c]])), null, 1), 'application/json')]] : []), ['Zet reservekopie terug', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => terugzetten(i.files[0]); i.click(); }], ['Uitloggen', () => window.uitloggen()]],
   async bewaar(n) { const {ik: w, ...r} = n; ls('cc-ik', w); for (const k in r) r[k] = num(r[k]); if (Object.keys(r).some(k => r[k] !== num(D.inst[k])) && !await zet('instellingen', 'app', r)) return false; teken(true); }});
+/* Reservekopie: vult aan wat ontbreekt en laat bestaande gegevens staan. Foto's en bestanden zitten er niet in. */
+async function terugzetten(f) {
+  let k; try { k = JSON.parse(await f.text()); if (!COLS.some(c => Array.isArray(k[c]))) throw 0; } catch { return melding('Dit is geen reservekopie van deze app.'); }
+  const nieuw = COLS.flatMap(c => (Array.isArray(k[c]) ? k[c] : []).filter(x => x && typeof x.id === 'string' && /^[\w-]{1,80}$/.test(x.id) && !vind(c, x.id)).map(x => [c, x]));
+  const inst = k.inst && !Object.keys(D.inst).length;
+  if (!nieuw.length && !inst) return melding('Alles uit deze reservekopie staat al in de app.');
+  dlg.dataset.f = 'c';
+  dlg.innerHTML = `<form method="dialog"><h2 id="dt">Reservekopie terugzetten</h2><p>${nieuw.length ? mv(nieuw.length, 'item ontbreekt', 'items ontbreken') + ' in de app. ' + (nieuw.length === 1 ? 'Het wordt' : 'Ze worden') + ' toegevoegd.' : 'De instellingen worden teruggezet.'} Wat er al staat, blijft zoals het is.</p><div class="dv"><button class="btn">Annuleer</button><button type="button" class="btn p" id="rz">Zet terug</button></div></form>`;
+  if (!dlg.open) dlg.showModal();
+  $('#rz').onclick = async () => { $('#rz').disabled = true; let n = 0; if (inst) await zet('instellingen', 'app', k.inst); for (const [c, x] of nieuw) { if (await zet(c, x.id, x)) n++; } dlg.close(); melding(n ? mv(n, 'item', 'items') + ' teruggezet' : 'Instellingen teruggezet'); };
+}
