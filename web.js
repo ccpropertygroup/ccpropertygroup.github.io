@@ -46,6 +46,7 @@ const assets = {
     const alles = Promise.all(w); alles.catch(() => {}); await Promise.race([alles, slaap(navigator.onLine ? 30000 : 300)]);
     beeld.set(id, Promise.resolve(new Blob([a], {type}))); return {id};
   },
+  lees: id => haalBestand(id),
   async delete(id) { const d = await stuk(id).catch(() => null); for (let i = 0; i < (d?.n || 1); i++) deleteDoc(doc(fs, 'bestanden', i ? id + '_' + i : id)).catch(() => {}); beeld.delete(id); }
 };
 async function stuk(id) { const r = doc(fs, 'bestanden', id); const c = await getDocFromCache(r).catch(() => null); const s = c?.exists() ? c : await getDoc(r); if (!s.exists()) throw new Error('weg'); return s.data(); }

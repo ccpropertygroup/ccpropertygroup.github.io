@@ -1,5 +1,5 @@
 /* Werkt ook zonder internet. Eigen bestanden: eerst het net (dus altijd de nieuwste versie), anders de kopie. */
-const C = 'cc-1', VAST = ['./', 'index.html', 'voor.js', 'web.js', 'config.js', 'kern.js', 'cc.js', 'kempenstede.js', 'agenda.js', 'start.js', 'logo.webp', 'merk.webp', 'icoon-192.png', 'manifest.webmanifest', 'vendor/firebase.js'];
+const C = 'cc-2', VAST = ['./', 'index.html', 'voor.js', 'web.js', 'config.js', 'kern.js', 'cc.js', 'kempenstede.js', 'agenda.js', 'geld.js', 'dossier.js', 'start.js', 'logo.webp', 'merk.webp', 'icoon-192.png', 'manifest.webmanifest', 'vendor/firebase.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(VAST)).then(() => skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

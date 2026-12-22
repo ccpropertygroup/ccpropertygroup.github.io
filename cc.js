@@ -37,6 +37,7 @@ V.home = () => {
   const open = D.taken.filter(t => !t.klaar).sort(opTijd).slice(0, 8), af = D.taken.filter(t => t.klaar).slice(-15).reverse(), cc = maandCC(m);
   return `<div class="hero" role="img" aria-label="CC Property Group. Buy, renovate, sell."></div>
 <p class="mut" style="text-align:center;margin-top:-6px">${lang(nu)}</p>
+${klokHtml()}
 <div class="q"><button data-do="uur"><span>+</span>Uren</button><button data-do="kost"><span>+</span>Kost</button><button data-do="rit"><span>+</span>Rit</button><button data-do="ag"><span>+</span>Afspraak</button></div>
 <div class="acts link2"><a class="btn" href="#contacten">Contacten</a><a class="btn" href="#documenten">Documenten</a></div>
 ${inst === 'available' && !ls('cc-geenapp') ? '<div class="note" style="margin:18px 0 0"><span>Zet CC Property Group als app op dit toestel.</span><span class="acts"><button class="btn" data-do="geenapp">Later</button><button class="btn p" data-do="installeer">Installeer</button></span></div>' : ''}
@@ -53,20 +54,20 @@ const urenRij = u => rijH('uur:' + u.id, av(u.wie), u.wat || u.voor, pt([u.voor,
 V.uren = () => {
   const r = nieuwst(D.uren.filter(u => u.datum.startsWith(S.m))), dda = r.filter(u => u.voor === 'DDA'), x = factuurVan(S.m), b = som(dda, u => u.uren) * I('tarief', 0), st = factStatus(x);
   const j = S.m.slice(0, 4), jaar = som(D.uren.filter(u => u.voor === 'DDA' && u.datum.startsWith(j)), u => u.uren), doel = I('doel', 0);
-  return `<div class="top"><h1>Uren</h1>${mnd()}</div>${TU()}
+  return `<div class="top"><h1>Uren</h1>${mnd()}</div>${TU()}${klokHtml()}<div style="height:14px"></div>
 ${fig([[uur(som(r, u => u.uren)), 'samen deze maand'], [eur(b), 'voor DDA, excl. btw', 'br'], [eur(b * (1 + I('btw', 21) / 100)), `met ${nf(I('btw', 21))} % btw`]])}
 ${urenBalk(r, 0)}
 ${doel ? `<p class="sm mut" style="margin-top:10px">${j}: ${uur(jaar)} van ${uur(doel)} voor DDA, nog ${uur(Math.max(0, doel - jaar))} te gaan.</p>` : ''}
 ${dda.length ? `<div class="acts" style="margin-top:16px"><button class="btn" data-do="factuur:${S.m}">Kopieer voor factuur</button><button class="btn" data-do="fact:${S.m}">${st[0]}</button>${dl ? '<button class="btn" data-do="csv:uren">Download lijst</button>' : ''}</div>` : ''}
 ${r.length ? perDag(r, urenRij) : '<div style="margin-top:22px">' + leeg('Nog geen uren in ' + mndNaam(S.m), 'Noteer wie er werkte, voor wie en hoelang. De app telt alles op voor de factuur.', 'Uren toevoegen', 'uur') + '</div>'}${fab('uur', 'Uren')}`;
 };
-FORM.uur = id => {
-  const o = vind('uren', id);
-  return {titel: o ? 'Uren wijzigen' : 'Uren toevoegen', v: o || {wie: ik(), datum: vandaag(), voor: S.f === KI ? KI : ls('cc-voor') || 'DDA', pand: S.v === 'pand' ? S.pand : ''},
-    velden: [['wie', 'Wie', 'seg', o ? P : [...P, 'Beiden']], ['voor', 'Voor wie', 'seg', VOOR], ['datum', 'Datum', 'date'], [['van', 'Van', 'time'], ['tot', 'Tot', 'time'], ['pauze', 'Pauze (min)', 'num']], ['uren', 'Aantal uren', 'num', 'placeholder="bv. 7,5"'], ['wat', 'Wat heb je gedaan', 'text', 'placeholder="bv. badkamer afgebroken"'], ['pand', 'Pand', 'sel', pandKeuze()]],
+FORM.uur = (id, v) => {
+  const o = vind('uren', id), kl = !o && v?.klok;
+  return {titel: o ? 'Uren wijzigen' : kl ? 'Klok gestopt' : 'Uren toevoegen', uitleg: kl ? v.uitleg : '', extra: kl ? [['Wis de klok zonder te bewaren', async () => { if (await schrijf('klok/' + kl, 'delete')) { dlg.close(); melding('Klok gewist'); } }]] : null, v: o || {wie: ik(), datum: vandaag(), voor: S.f === KI ? KI : ls('cc-voor') || 'DDA', pand: S.v === 'pand' ? S.pand : ''},
+    velden: [['wie', 'Wie', 'seg', o || kl ? P : [...P, 'Beiden']], ['voor', 'Voor wie', 'seg', VOOR], ['datum', 'Datum', 'date'], [['van', 'Van', 'time'], ['tot', 'Tot', 'time'], ['pauze', 'Pauze (min)', 'num']], ['uren', 'Aantal uren', 'num', 'placeholder="bv. 7,5"'], ['wat', 'Wat heb je gedaan', 'text', 'placeholder="bv. badkamer afgebroken"'], ['pand', 'Pand', 'sel', pandKeuze()]],
     bij(f, e) { toon(f, 'pand', f.voor.value === KI); if (!e || !['van', 'tot', 'pauze'].includes(e.target.name)) return; const a = f.van.value, b = f.tot.value; if (!a || !b) return; const m = t => +t.slice(0, 2) * 60 + +t.slice(3), d = (m(b) - m(a) + 1440) % 1440 - num(f.pauze.value); f.uren.value = nf(Math.max(0, d / 60), 0, 2); },
     check: o => !o.datum ? 'Kies een datum.' : num(o.uren) <= 0 ? 'Vul het aantal uren in, of van en tot.' : num(o.uren) > 24 ? 'Meer dan 24 uur op een dag kan niet.' : '',
-    async bewaar(n) { if (n.voor !== KI) n.pand = ''; n.uren = num(n.uren); n.pauze = num(n.pauze); ls('cc-voor', n.voor); if (o) return zet('uren', id, n); for (const w of n.wie === 'Beiden' ? P : [n.wie]) if (!await zet('uren', uid(), {...n, wie: w})) return false; S.m = n.datum.slice(0, 7); melding(uur(n.uren) + ' genoteerd' + (n.wie === 'Beiden' ? ' voor allebei' : '')); },
+    async bewaar(n) { if (n.voor !== KI) n.pand = ''; n.uren = num(n.uren); n.pauze = num(n.pauze); ls('cc-voor', n.voor); if (o) return zet('uren', id, n); for (const w of n.wie === 'Beiden' ? P : [n.wie]) if (!await zet('uren', uid(), {...n, wie: w})) return false; if (kl) schrijf('klok/' + kl, 'delete'); S.m = n.datum.slice(0, 7); melding(uur(n.uren) + ' genoteerd' + (n.wie === 'Beiden' ? ' voor allebei' : '')); },
     wis: o && (() => wis('uren', o, 'Uren'))};
 };
 
@@ -90,7 +91,7 @@ FORM.rit = id => {
 };
 
 /* ---- geldschermen ---- */
-const kop = (t, r) => S.f === KI ? `${kiKop()}<div class="top"><h2>${t}</h2>${r}</div>` : `<div class="top"><h1>${t}</h1>${r}</div>${tabs([['kosten', 'Kosten'], ['vast', 'Vaste kosten'], ['facturen', 'Facturen'], ['jaar', 'Jaar']])}`;
+const kop = (t, r) => S.f === KI ? `${kiKop()}<div class="top"><h2>${t}</h2>${r}</div>` : `<div class="top"><h1>${t}</h1>${r}</div>${tabs([['kosten', 'Kosten'], ['vast', 'Vaste kosten'], ['facturen', 'Facturen'], ['vooruit', 'Vooruit'], ['jaar', 'Jaar']])}`;
 const kostRij = k => rijH('kost:' + k.id, av(k.betaald), k.wat || k.cat, pt([k.cat, adres(k.pand), k.bon ? 'foto' : '', k.betaald !== firma(k) && !k.terug ? 'nog terug te betalen' : '']), eur2(num(k.bedrag)));
 V.kosten = () => {
   const f = S.f, al = D.kosten.filter(k => firma(k) === f), r = nieuwst(al.filter(k => k.datum.startsWith(S.m))), va = vastIn(f, S.m), alles = [...r, ...va], t = som(alles, k => k.bedrag), btw = som(alles, k => num(k.bedrag) - zonderBtw(k));
@@ -149,6 +150,7 @@ V.jaar = () => {
   return `${kop('Jaar', jaarK())}${fig([[eur(a), ki ? 'winst op panden en inkomsten' : 'inkomsten', 'br'], [eur(u), ki ? 'algemene kosten' : 'kosten'], [eur(w), 'over voor belasting', w < 0 ? 'red' : ''], [eur(w - bel), `na ${nf(I('bel', 25))} % belasting`], ki ? [eur((w - bel) * I('aandeel', 49) / 100), `deel van CC (${nf(I('aandeel', 49))} %)`] : null])}
 <div class="key" style="margin-bottom:8px"><span><i style="background:var(--br)"></i>${ki ? 'Winst en inkomsten' : 'Inkomsten'}</span><span><i style="background:#7d6f8f"></i>Kosten</span></div>
 ${r.map(x => `<div class="jr ${x.m === vandaag().slice(0, 7) ? 'nu' : ''}"><span>${fd(x.m + '-01', {month: 'short'})}</span><div><div class="bar"><i style="width:${Math.max(0, x.in) / mx * 100}%;background:var(--br)"></i></div><div class="bar"><i style="width:${x.uit / mx * 100}%;background:#7d6f8f"></i></div></div><b class="${x.in - x.uit < 0 ? 'red' : ''}">${x.in || x.uit ? eur(x.in - x.uit) : '–'}</b></div>`).join('')}
+${ki ? '' : btwHtml()}
 <p class="sm mut" style="margin-top:14px">${ki ? 'De winst van een pand telt in de maand van verkoop, met btw als kost gerekend. Huur of andere inkomsten voeg je hieronder toe.' : 'Alles zonder btw. Vaste kosten zijn meegeteld. Autokosten zijn niet altijd volledig aftrekbaar, dus de belasting is een schatting.'}</p>
 ${ki ? `<section><div class="top"><h2>Andere inkomsten</h2><button class="btn" data-do="ink">+ Inkomst</button></div>${ink.length ? `<ul class="list">${ink.map(i => rijH('ink:' + i.id, '<span class="av x">+</span>', i.wat, kortj(i.datum), eur2(num(i.bedrag)))).join('')}</ul>` : '<p class="mut">Bijvoorbeeld huur.</p>'}</section>` : ''}`;
 };
@@ -182,10 +184,10 @@ FORM.taak = id => {
   return {titel: o ? 'Taak wijzigen' : 'Taak toevoegen', v: o || {wie: ik(), pand: S.v === 'pand' ? S.pand : ''}, velden: [['wat', 'Wat moet er gebeuren', 'text', 'placeholder="bv. offerte vragen"'], ['wie', 'Wie', 'seg', [...P, 'Beiden']], ['tegen', 'Tegen wanneer', 'date'], D.panden.length && ['pand', 'Pand van Kempenstede', 'sel', pandKeuze()]],
     check: o => o.wat ? '' : 'Vul in wat er moet gebeuren.', bewaar: n => zet('taken', id || uid(), {pand: '', klaar: o?.klaar || false, ...n}), wis: o && (() => wis('taken', o, 'Taak'))};
 };
-FORM.inst = () => ({titel: 'Instellingen', f: 'c', v: {ik: ik(), btw: 21, reg: 6, mak: 2, bel: 25, eigen: 20, marge: 18, aandeel: 49, ...D.inst},
+FORM.inst = () => ({titel: 'Instellingen', f: 'c', uitleg: D.kopie?.op ? `Laatste reservekopie in Google Drive: ${fd(new Date(D.kopie.op), {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}.` : '', v: {ik: ik(), btw: 21, reg: 6, mak: 2, bel: 25, eigen: 20, marge: 18, aandeel: 49, ...D.inst},
   velden: [['ik', 'Wie gebruikt dit toestel', 'seg', P], [['tarief', 'Uurtarief DDA (€)', 'num'], ['btw', 'Btw (%)', 'num']], [['doel', 'Doel uren DDA per jaar', 'num'], ['kostplan', 'Begrote kosten CC per jaar (€)', 'num']], [['kmtarief', 'Vergoeding per km (€)', 'num', 'placeholder="leeg = niet tonen"'], ['bel', 'Belasting op winst (%)', 'num']], [['aandeel', 'Deel CC in Kempenstede (%)', 'num'], ['flips', 'Doel flips dit jaar', 'num']], [['reg', 'Registratie (%)', 'num'], ['mak', 'Makelaar (%)', 'num']], [['eigen', 'Eigen geld (%)', 'num'], ['marge', 'Gewenste marge (%)', 'num']]],
-  extra: [['Op je toestel zetten', () => { dlg.close(); setTimeout(toestel, 50); }], ...(dl ? [['Download reservekopie', () => bewaarAls(`CC reservekopie ${vandaag()}.json`, JSON.stringify(Object.fromEntries([...COLS, 'inst'].map(c => [c, D[c]])), null, 1), 'application/json')]] : []), ['Zet reservekopie terug', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => terugzetten(i.files[0]); i.click(); }], ['Uitloggen', () => window.uitloggen()]],
-  async bewaar(n) { const {ik: w, ...r} = n; ls('cc-ik', w); for (const k in r) r[k] = num(r[k]); if (Object.keys(r).some(k => r[k] !== num(D.inst[k])) && !await zet('instellingen', 'app', r)) return false; teken(true); }});
+  extra: [['Op je toestel zetten', () => { dlg.close(); setTimeout(toestel, 50); }], ...(mcp ? [['Maak nu een reservekopie', () => { dlg.close(); maakKopie(true); }]] : []), ...(dl ? [['Download reservekopie', () => bewaarAls(`CC reservekopie ${vandaag()}.json`, kopieTekst(), 'application/json')]] : []), ['Zet reservekopie terug', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => terugzetten(i.files[0]); i.click(); }], ['Uitloggen', () => window.uitloggen()]],
+  async bewaar(n) { const {ik: w, ...r} = n; ls('cc-ik', w); for (const k in r) r[k] = num(r[k]); if (Object.keys(r).some(k => r[k] !== num(D.inst[k])) && !await zet('instellingen', 'app', {...D.inst, ...r})) return false; teken(true); }});
 /* Reservekopie: vult aan wat ontbreekt en laat bestaande gegevens staan. Foto's en bestanden zitten er niet in. */
 async function terugzetten(f) {
   let k; try { k = JSON.parse(await f.text()); if (!COLS.some(c => Array.isArray(k[c]))) throw 0; } catch { return melding('Dit is geen reservekopie van deze app.'); }

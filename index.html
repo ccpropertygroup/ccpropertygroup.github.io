@@ -5,7 +5,7 @@
 <title>CC Property Group</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#050403">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CC Property">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Marcellus&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500&display=swap&text=0123456789">
 <style>
-:root{color-scheme:dark;--bg:#050403;--pan:#13100c;--pan2:#1d1812;--line:#33291d;--ink:#f3ebdf;--mut:#b3a38c;--br:#c99b64;--brl:#ecc897;--k:#ecc897;--s:#8fb0c4;--red:#ef7d66;--serif:'Bodoni Moda',Marcellus,Georgia,serif;--b1:#dcb079;--b2:#b98850;--safe:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:only dark;--bg:#050403;--pan:#13100c;--pan2:#1d1812;--line:#33291d;--ink:#f3ebdf;--mut:#b3a38c;--br:#c99b64;--brl:#ecc897;--k:#ecc897;--s:#8fb0c4;--red:#ef7d66;--serif:'Bodoni Moda',Marcellus,Georgia,serif;--b1:#dcb079;--b2:#b98850;--safe:env(safe-area-inset-bottom,0px)}
 [data-f=k]{--br:#aab1b2;--brl:#e4e8e7;--b1:#e2e6e5;--b2:#a4abac;--pan:#101112;--pan2:#1a1c1d;--line:#2e3132;--mut:#a9adac}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
@@ -117,6 +117,9 @@ section .top{margin-bottom:8px}details{margin-top:12px}summary{padding:10px 0;cu
 .pe{width:100%;border-collapse:collapse;font-size:15px}.pe th{text-align:right;font-weight:400;color:var(--mut);font-size:14px}.pe td{border-top:1px solid var(--line);padding:9px 0 9px 10px;text-align:right;white-space:nowrap}.pe td:first-child{text-align:left;padding-left:0;white-space:normal}.scroll{overflow-x:auto}
 </style>
 <style>
+@media(prefers-color-scheme:dark){:root{color-scheme:only dark}body{background-color:#050403;color:#f3ebdf}.q button,.btn{background-color:#1d1812}.btn.r{background-color:transparent}}
+.klok{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px}.klok.aan{border-color:var(--br)}.klok b{display:block;font:400 26px/1.15 var(--serif);color:var(--brl);white-space:nowrap}.klok .btn{min-width:112px}.klok i{display:inline-block;width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0;margin-right:9px}.klok i.st{width:11px;height:11px;border:0;background:currentColor;border-radius:2px}
+.vr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.vr span:last-child{white-space:nowrap}.vr.t{font-weight:500}.vr small{display:block;color:var(--mut);font-size:14px}.vm{margin-top:26px}.vm>.top{margin-bottom:6px}.vm>.top strong{font:400 24px var(--serif);white-space:nowrap}
 #login{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;overflow:auto;text-align:center;color:var(--mut)}#login[hidden]{display:none}#login>div{width:min(100%,460px);padding:0 24px 40px}#login img{width:calc(100% + 48px);margin:0 -24px 20px;display:block;-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}#login .btn{width:100%;min-height:52px;font-size:17px}#login p{margin-top:14px}#login h2{color:var(--ink);margin-bottom:16px}#login .acts{flex-wrap:nowrap}#login[data-stap=in] .lw,#login[data-stap=wie] .li{display:none}
 img[data-b]:not([src]){min-height:60px;background:var(--pan2)}
 </style>
@@ -128,6 +131,8 @@ img[data-b]:not([src]){min-height:60px;background:var(--pan2)}
 <script src="cc.js"></script>
 <script src="kempenstede.js"></script>
 <script src="agenda.js"></script>
+<script src="geld.js"></script>
+<script src="dossier.js"></script>
 <script src="start.js"></script>
 <script type="module" src="web.js"></script>
 </body>

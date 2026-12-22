@@ -6,6 +6,7 @@ const DO = {
   ...Object.fromEntries(['uur', 'kost', 'rit', 'vast', 'fact', 'ink', 'taak', 'ag', 'gev', 'contact', 'doc', 'mat', 'fotoZ'].map(k => [k, id => formulier(k, id)])),
   installeer: async () => { const p = desk; if (!p) return toestel(); desk = null; inst = ''; p.prompt(); await p.userChoice.catch(() => {}); teken(); },
   geenapp: () => { ls('cc-geenapp', '1'); teken(); }, toestel: () => toestel(),
+  start: () => klokStart(), stop: w => klokStop(w), saldo: () => formulier('saldo'), dossier: () => formulier('dossier', S.pand), vz: k => { ls('cc-vooruit', k); teken(true); },
   pandN: () => formulier('pandE'), pandE: () => formulier('pandE', S.pand), sync: () => haal(), push: () => duw(),
   factuur: m => {
     const r = ddaUren(m).sort((a, b) => (a.datum + a.wie).localeCompare(b.datum + b.wie)), h = som(r, u => u.uren), t = I('tarief', 0), b = h * t, w = b * I('btw', 21) / 100;
@@ -72,13 +73,14 @@ async function start(h) {
   if (!db) { fout = 'De gegevens zijn nu niet bereikbaar. Log opnieuw in.'; teken(); return; }
   const heb = new Set(), t = setTimeout(() => { if (!klaar) { fout = 'De gegevens laden traag. Controleer je verbinding.'; teken(); } }, 10000);
   const er = () => { clearTimeout(t); fout = 'De verbinding met de gegevens is weg. Sluit de app en open ze opnieuw.'; teken(); };
-  const ok = k => { heb.add(k); if (heb.size >= COLS.length + 2 && !klaar) { klaar = true; clearTimeout(t); fout = ''; if (h?.sheet) { teken(); formulier(h.sheet.type, h.sheet.id, h.sheet.v); return; } } if (klaar) { S.naKost?.(); teken(); } };
-  for (const c of COLS) db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({...d.data(), id: d.id})); ok(c); }, er);
+  const ok = k => { heb.add(k); if (heb.size >= COLS.length + 4 && !klaar) { klaar = true; clearTimeout(t); fout = ''; if (h?.sheet) { teken(); formulier(h.sheet.type, h.sheet.id, h.sheet.v); return; } } if (klaar) { S.naKost?.(); teken(); } };
+  for (const c of [...COLS, 'klok']) db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({...d.data(), id: d.id})); ok(c); }, er);
   db.doc('instellingen/app').onSnapshot(s => { D.inst = s.data() || {}; ok('inst'); }, er);
   db.doc('sync/google').onSnapshot(s => { D.goog = s.data() || null; ok('goog'); }, er);
+  db.doc('sync/kopie').onSnapshot(s => { D.kopie = s.data() || null; ok('kopie'); }, er);
   window.claude.use('assets').then(a => { assets = a; if (klaar) teken(); }).catch(() => {});
   window.claude.use('downloads').then(a => { dl = a; if (klaar) teken(); }).catch(() => {});
-  window.claude.use('mcp').then(a => { mcp = a; if (a) { ls('cc-gc', '1'); haal(); } }).catch(() => {});
+  window.claude.use('mcp').then(a => { mcp = a; if (a) { ls('cc-gc', '1'); haal(); setTimeout(() => maakKopie(), 25000); } }).catch(() => {});
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({S: {...S, naKost: null, sheet: null}, sheet: S.sheet && $('form', dlg) ? {...S.sheet, v: lees()} : null}));

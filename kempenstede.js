@@ -60,7 +60,7 @@ V.panden = () => {
 V.pand = () => {
   const p0 = pand(S.pand); if (!p0) return `<p class="mut">Dit pand bestaat niet meer. <a href="#kempenstede-panden">Terug naar de panden</a></p>`;
   const p = vol(p0), t = ([k, l]) => `<button data-do="tab:${k}" aria-pressed="${S.tab === k}">${l}</button>`;
-  return `<p><a href="#kempenstede-panden" class="mut">‹ Panden</a></p><div class="top" style="margin:10px 0 0"><div><h1>${esc(p.adres)}</h1><p class="mut">${esc(p.gemeente || '')}${/^https:\/\//.test(p.link || '') ? `${p.gemeente ? ' · ' : ''}<a href="${esc(p.link)}" target="_blank" rel="noopener">Bekijk advertentie</a>` : ''}</p></div><div class="acts"><select class="st" id="pst" aria-label="Status">${Object.entries(STAT).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn" data-do="pandE">Wijzig</button></div></div>
+  return `<p><a href="#kempenstede-panden" class="mut">‹ Panden</a></p><div class="top" style="margin:10px 0 0"><div><h1>${esc(p.adres)}</h1><p class="mut">${esc(p.gemeente || '')}${/^https:\/\//.test(p.link || '') ? `${p.gemeente ? ' · ' : ''}<a href="${esc(p.link)}" target="_blank" rel="noopener">Bekijk advertentie</a>` : ''}</p></div><div class="acts"><select class="st" id="pst" aria-label="Status">${Object.entries(STAT).map(([k, l]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn" data-do="pandE">Wijzig</button><button class="btn" data-do="dossier">Dossier</button></div></div>
 <div class="tabs">${[['calc', 'Berekening'], ['reno', 'Renovatie'], ['mat', 'Materiaal'], ['foto', 'Foto’s'], ['not', 'Notities']].map(t).join('')}</div>${PT[S.tab](p, p0)}`;
 };
 const PT = {

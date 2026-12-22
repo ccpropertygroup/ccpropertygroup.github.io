@@ -3,8 +3,10 @@
 Installeerbare webapp (geen build). Een push naar `main` zet ze via GitHub Pages online op https://ccpropertygroup.github.io.
 
 - Deze repo is **openbaar**: zet er nooit gegevens, mailadressen, bedragen of sleutels in.
-- `voor.js` laadt eerst, dan `kern.js` (gegevens, formulieren, tekenen), `cc.js`, `kempenstede.js`, `agenda.js`, `start.js`; `web.js` (module) verbindt met Firebase.
+- `voor.js` laadt eerst, dan `kern.js` (gegevens, formulieren, tekenen), `cc.js`, `kempenstede.js`, `agenda.js`, `geld.js` (klok, btw per kwartaal, geld vooruit, reservekopie), `dossier.js` (bankdossier als pdf), `start.js`; `web.js` (module) verbindt met Firebase.
 - Gegevens staan in Firestore (project `cc-property-group`, België), één document per item. Collecties: zie bovenaan `kern.js`. Foto's en pdf's: `bestanden/<id>` in stukken van 900 kB. Regels staan in de Firebase-console: enkel de CC-mail mag lezen en schrijven.
-- `vendor/firebase.js` is firebase 13.5.1, gebundeld met esbuild (enkel de functies die `web.js` invoert).
+- `vendor/firebase.js` is firebase 13.5.1, gebundeld met esbuild (enkel de functies die `web.js` invoert). `vendor/pdf.js` is jsPDF 4.2.1 met de letters Jost, Marcellus en Bodoni Moda, en laadt pas bij het eerste dossier.
 - Nieuw bestand toegevoegd? Zet het ook in `VAST` in `sw.js` en verhoog `C`.
 - CC is brons, Kempenstede is zilver. Teksten in het Nederlands, met je en jij.
+- Agenda en reservekopie lopen via een Apps Script in het CC-account (adres in `config.js`). Het script controleert het inlogbewijs van Firebase en kent de acties list_calendars, list_events, create_event, update_event, delete_event, reservekopie en bestand.
+- Samsung Internet kleurt donkere sites zelf bij. Daarom staan `color-scheme` (meta en CSS) en een `prefers-color-scheme: dark`-regel in `index.html`; laat die staan.

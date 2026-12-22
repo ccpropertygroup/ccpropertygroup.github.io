@@ -1,7 +1,7 @@
 /* Kern: getallen, datums, gegevens, opslaan, formulieren, tekenen.
    Gedeelde databank (db, Firestore), één document per item:
    uren, ritten, kosten, vast, inkomsten, facturen/<jjjj-mm>, taken, agenda (nog niet in Google),
-   panden, materiaal, fotos, contacten, documenten, sync/google, instellingen/app.
+   panden, materiaal, fotos, contacten, documenten, klok/<naam> (lopende klok), sync/google, sync/kopie, instellingen/app.
    Twee firma's: CC (brons) en Kempenstede (zilver). Het veld firma zegt bij wie iets hoort; panden zijn altijd van Kempenstede. */
 const $ = (s, r = document) => r.querySelector(s);
 const main = $('#main'), dlg = $('#dlg'), toast = $('#toast');
@@ -42,7 +42,7 @@ const mv = (n, e, m) => n + ' ' + (n === 1 ? e : m);
 
 /* ---- toestand ---- */
 const S = {h: 'home', v: 'home', nav: 'home', f: 'CC', m: vandaag().slice(0, 7), j: vandaag().slice(0, 4), w: maandag(vandaag()), pand: null, tab: 'calc', sort: 'status', zoek: '', sheet: null};
-const D = {inst: {}, goog: null}; COLS.forEach(c => D[c] = []);
+const D = {inst: {}, goog: null, kopie: null, klok: []}; COLS.forEach(c => D[c] = []);
 let db = null, assets = null, dl = null, mcp = null, eigenaar = false, klaar = false, fout = '', wacht = false, her = false, syncT = '', bezig = false;
 const kladden = {}, rij = {}, spaar = {};
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
@@ -89,7 +89,7 @@ const taakRij = (t, metPand) => `<li class="vink ${t.klaar ? 'k' : ''}"><input t
 const opTijd = (a, b) => (a.klaar ? 1 : 0) - (b.klaar ? 1 : 0) || (a.tegen || '9').localeCompare(b.tegen || '9');
 
 /* ---- tekenen ---- */
-const V = {}, ROUTE = {home: ['home', 'home'], uren: ['uren', 'uren'], kilometers: ['ritten', 'uren'], kosten: ['kosten', 'geld'], vast: ['vast', 'geld'], facturen: ['facturen', 'geld'], jaar: ['jaar', 'geld'], agenda: ['agenda', 'agenda'], contacten: ['contacten', ''], documenten: ['documenten', ''],
+const V = {}, ROUTE = {home: ['home', 'home'], uren: ['uren', 'uren'], kilometers: ['ritten', 'uren'], kosten: ['kosten', 'geld'], vast: ['vast', 'geld'], facturen: ['facturen', 'geld'], jaar: ['jaar', 'geld'], vooruit: ['vooruit', 'geld'], agenda: ['agenda', 'agenda'], contacten: ['contacten', ''], documenten: ['documenten', ''],
   kempenstede: ['ki', 'ki'], 'kempenstede-panden': ['panden', 'ki'], 'kempenstede-kosten': ['kosten', 'ki'], 'kempenstede-vast': ['vast', 'ki'], 'kempenstede-jaar': ['jaar', 'ki']};
 const LAAD = main.innerHTML;
 function teken(dwing) {
@@ -135,7 +135,7 @@ function formulier(type, id, v) {
   const F = FORM[type](id, v); if (!F) return;
   S.sheet = {type, id}; const w = {...F.v, ...(v || {})};
   dlg.dataset.f = F.f || (S.f === KI ? 'k' : 'c');
-  dlg.innerHTML = `<form method="dialog" novalidate><h2 id="dt">${esc(F.titel)}</h2>${F.uitleg ? `<p class="mut sm">${esc(F.uitleg)}</p>` : ''}${F.velden.filter(Boolean).map(f => Array.isArray(f[0]) ? `<div class="tw">${f.map(x => veld(x, w)).join('')}</div>` : veld(f, w)).join('')}${F.extra ? `<div class="acts">${F.extra.map((x, i) => `<button type="button" class="btn" data-x="${i}">${esc(x[0])}</button>`).join('')}</div>` : ''}<p class="red sm" id="fe" role="alert" hidden></p><div class="dv">${F.wis ? '<button type="button" class="btn r" id="fw">Verwijder</button>' : '<button type="button" class="btn" id="fx">Annuleer</button>'}<button class="btn p" id="fo">Bewaar</button></div></form>`;
+  dlg.innerHTML = `<form method="dialog" novalidate><h2 id="dt">${esc(F.titel)}</h2>${F.uitleg ? `<p class="mut sm">${esc(F.uitleg)}</p>` : ''}${F.velden.filter(Boolean).map(f => Array.isArray(f[0]) ? `<div class="tw">${f.map(x => veld(x, w)).join('')}</div>` : veld(f, w)).join('')}${F.extra ? `<div class="acts">${F.extra.map((x, i) => `<button type="button" class="btn" data-x="${i}">${esc(x[0])}</button>`).join('')}</div>` : ''}<p class="red sm" id="fe" role="alert" hidden></p><div class="dv">${F.wis ? '<button type="button" class="btn r" id="fw">Verwijder</button>' : '<button type="button" class="btn" id="fx">Annuleer</button>'}<button class="btn p" id="fo">${F.knop || 'Bewaar'}</button></div></form>`;
   const form = $('form', dlg), wrong = t => { const e = $('#fe'); e.textContent = t; e.hidden = false; };
   $('#fx')?.addEventListener('click', () => dlg.close());
   $('#fw')?.addEventListener('click', () => { dlg.close(); F.wis(); });
@@ -144,7 +144,7 @@ function formulier(type, id, v) {
   form.addEventListener('submit', async e => {
     e.preventDefault(); const o = lees(), t = F.check?.(o, form); if (t) return wrong(t);
     const b = $('#fo'); b.disabled = true; b.textContent = 'Bezig…';
-    const terug = () => { b.disabled = false; b.textContent = 'Bewaar'; };
+    const terug = () => { b.disabled = false; b.textContent = F.knop || 'Bewaar'; };
     try { if (await F.bewaar(o, form) === false) return terug(); dlg.close(); } catch (x) { terug(); wrong(x?.message || 'Dat lukte niet. Probeer het opnieuw.'); }
   });
   if (!dlg.open) dlg.showModal();
