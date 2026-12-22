@@ -81,7 +81,7 @@ async function start(h) {
   db.doc('sync/kopie').onSnapshot(s => { D.kopie = s.data() || null; ok('kopie'); }, er);
   window.claude.use('assets').then(a => { assets = a; if (klaar) teken(); }).catch(() => {});
   window.claude.use('downloads').then(a => { dl = a; if (klaar) teken(); }).catch(() => {});
-  setTimeout(meldVerver, 8000);
+  setTimeout(meldVerver, ls('cc-meldwil') ? 1500 : 8000);
   window.claude.use('mcp').then(a => { mcp = a; if (a) { ls('cc-gc', '1'); haal(); setTimeout(() => maakKopie(), 25000); } }).catch(() => {});
 }
 const hot = window.claude?.hot;

@@ -5,24 +5,33 @@ const meldInst = () => { try { return JSON.parse(ls('cc-meld') || 'null'); } cat
 const toestelId = () => { let i = ls('cc-toestel'); if (!i) { i = uid(); ls('cc-toestel', i); } return i; };
 const VOORAF = [['0', 'Niet'], ['15', '15 minuten vooraf'], ['30', '30 minuten vooraf'], ['60', '1 uur vooraf'], ['120', '2 uur vooraf'], ['180', '3 uur vooraf']];
 
+const HOETOE = 'Je toestel laat deze app nog geen meldingen tonen. Open ccpropertygroup.github.io eens gewoon in je browser (niet via het icoon) en zet daar de meldingen aan: daar zie je de vraag wel. Of houd het CC-icoon ingedrukt, tik op App-info en zet Meldingen aan. Open daarna de app opnieuw, dan gaat de rest vanzelf.';
+/* de vraag van het toestel kan onzichtbaar blijven (Chrome op Android toont ze soms klein, en een app op het startscherm heeft geen adresbalk). Daarom kijken we intussen zelf of het al mag */
+async function magMelden(zeg) {
+  zeg('Wacht op jou…', 'Je toestel vraagt of deze app meldingen mag tonen. Kies Toestaan.'); let klok, hulp;
+  const mag = new Promise(r => { klok = setInterval(() => Notification.permission !== 'default' && r(Notification.permission), 700); }); hulp = setTimeout(() => zeg('Wacht op jou…', 'Zie je geen vraag? ' + HOETOE.slice(HOETOE.indexOf('Open '))), 8000);
+  try { return await Promise.race([Notification.requestPermission(), mag, new Promise(r => setTimeout(r, 12e4, 'default'))]); } finally { clearInterval(klok); clearTimeout(hulp); }
+}
 const MELDSTAP = {laden: 1, worker: 2};
 async function meldAan(v, stil, zeg = () => {}) {
   if (Notification.permission !== 'granted') {
-    let k = 'denied'; if (!stil) { zeg('Wacht op jou…', 'Je toestel vraagt of deze app meldingen mag tonen. Kies Toestaan. Zie je geen vraag? Kijk dan bovenaan bij het webadres naar een belletje en tik erop.'); k = await Promise.race([Notification.requestPermission(), new Promise(r => setTimeout(r, 9e4, 'wacht'))]); }
-    if (k !== 'granted') throw new Error(k === 'wacht' ? 'Je toestel kreeg geen antwoord op de vraag of de app meldingen mag tonen. Zet meldingen voor deze app aan bij de instellingen van je toestel, onder Apps of Sites, en probeer opnieuw.' : 'Je toestel houdt meldingen van deze app tegen. Zet ze aan bij de instellingen van je toestel, onder Apps of Sites, en probeer opnieuw.');
+    if (stil) throw new Error('geen toestemming');
+    const k = await magMelden(zeg); if (k !== 'granted') throw new Error(k === 'default' ? HOETOE : 'Je toestel houdt meldingen van deze app tegen. Zet ze aan bij de instellingen van je toestel, onder Apps (deze app en je browser), en open de app opnieuw. De rest gaat dan vanzelf.');
   }
   zeg('Aanmelden…', 'Je toestel wordt aangemeld. Dat duurt hoogstens een minuut.');
   let token; try { token = await window.meldAdres(); } catch (e) { throw new Error(!navigator.onLine ? 'Geen internet. Probeer opnieuw als je verbinding hebt.' : e?.message === 'kan niet' ? 'Dit toestel laat geen meldingen toe voor deze app. Gebruik de app op je startscherm.' : `Het aanmelden van dit toestel lukte niet (stap ${MELDSTAP[e?.message] || 3}). Sluit de app, open ze opnieuw en probeer nog eens. Lukt het dan nog niet, stuur Claude dan een schermafdruk hiervan.${e?.code || e?.name === 'AbortError' ? ' Code: ' + (e.code && typeof e.code === 'string' ? e.code : e.name) : ''}`); }
   const o = {aan: true, vooraf: +v.vooraf, les: v.les !== false, avond: v.avond !== false, week: v.week !== false, geld: v.geld !== false}, wie = ik(), {aan, ...r} = o;
   await db.doc('toestellen/' + toestelId()).set({...r, wie, token, op: new Date().toISOString(), nieuw: !stil});
-  ls('cc-meld', JSON.stringify({...o, wie, token, op: Date.now()}));
+  ls('cc-meld', JSON.stringify({...o, wie, token, op: Date.now()})); ls('cc-meldwil', '');
 }
-async function meldUit() { await db.doc('toestellen/' + toestelId()).delete().catch(() => {}); ls('cc-meld', JSON.stringify({aan: false})); }
+async function meldUit() { ls('cc-meldwil', ''); await db.doc('toestellen/' + toestelId()).delete().catch(() => {}); ls('cc-meld', JSON.stringify({aan: false})); }
 /* bij het openen: is het adres van dit toestel of de gebruiker veranderd, of is het een week geleden, dan opnieuw aanmelden */
 async function meldVerver() {
+  const wil = ls('cc-meldwil'); if (wil && db && navigator.onLine && kanMelden() && Notification.permission === 'granted') { try { await meldAan(JSON.parse(wil)); melding('Meldingen staan aan. Binnen 10 minuten krijg je een eerste melding.'); teken(true); } catch {} return; }
   const m = meldInst(); if (!m?.aan || !db || !navigator.onLine || !kanMelden() || Notification.permission !== 'granted') return;
   try { const t = await window.meldAdres(); if (t !== m.token || m.wie !== ik() || Date.now() - m.op > 6048e5) await meldAan(m, true); } catch {}
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !dlg.open && ls('cc-meldwil')) meldVerver(); });
 const meldVraag = () => staatOp && kanMelden() && !meldInst() && !ls('cc-geenmeld') ? '<div class="note" style="margin:18px 0 0"><span>Krijg een melding voor je afspraken, de btw en late facturen.</span><span class="acts"><button class="btn" data-do="geenmeld">Later</button><button class="btn p" data-do="meld">Zet aan</button></span></div>' : '';
 FORM.meld = () => {
   if (!kanMelden()) { melding('Dit toestel laat hier geen meldingen toe. Gebruik de app op je startscherm.'); return; }
@@ -34,7 +43,8 @@ FORM.meld = () => {
     async bewaar(n, f) {
       if (n.aan === 'Uit') { await meldUit(); melding('Meldingen staan uit op dit toestel'); teken(true); return; }
       const u = $('p.mut', f), t = u.textContent, zeg = (knop, uitleg) => { if (f.isConnected) { $('#fo').textContent = knop; u.textContent = uitleg; } };
-      try { await meldAan({vooraf: n.vooraf, les: n.les !== 'Nee', avond: n.avond === 'Ja', week: n.week === 'Ja', geld: n.geld === 'Ja'}, false, zeg); } catch (e) { u.textContent = t; throw e; }
+      const wil = {vooraf: n.vooraf, les: n.les !== 'Nee', avond: n.avond === 'Ja', week: n.week === 'Ja', geld: n.geld === 'Ja'}; ls('cc-meldwil', JSON.stringify(wil)); // lukt het pas later, dan meldt meldVerver het toestel aan
+      try { await meldAan(wil, false, zeg); } catch (e) { u.textContent = t; throw e; }
       melding('Meldingen staan aan. Binnen 10 minuten krijg je een eerste melding.'); teken(true);
     }};
 };
