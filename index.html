@@ -118,7 +118,7 @@ section .top{margin-bottom:8px}details{margin-top:12px}summary{padding:10px 0;cu
 </style>
 <style>
 @media(prefers-color-scheme:dark){:root{color-scheme:only dark}body{background-color:#050403;color:#f3ebdf}.q button,.btn{background-color:#1d1812}.btn.r{background-color:transparent}}
-.klok{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px}.klok.aan{border-color:var(--br)}.klok b{display:block;font:400 26px/1.15 var(--serif);color:var(--brl);white-space:nowrap}.klok .btn{min-width:112px}.klok i{display:inline-block;width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0;margin-right:9px}.klok i.st{width:11px;height:11px;border:0;background:currentColor;border-radius:2px}
+.klok{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px}.klok.aan{border-color:var(--br)}.klok b{display:block;font:400 26px/1.15 var(--serif);color:var(--brl);white-space:nowrap}.klok>div{flex:1 1 140px;min-width:0}.klok .btn{min-width:112px}.klok .btn:disabled{opacity:.7}.klok+.klok{margin-top:10px}.kst{display:flex;gap:8px;margin-top:16px}.klok+.kst{margin-top:10px}.kst .btn{flex:1;min-height:52px}.kst i{display:inline-block;width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0;margin-right:9px}.klok i{display:inline-block;width:0;height:0;border:6px solid transparent;border-left:10px solid currentColor;border-right:0;margin-right:9px}.klok i.st{width:11px;height:11px;border:0;background:currentColor;border-radius:2px}
 .vr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.vr span:last-child{white-space:nowrap}.vr.t{font-weight:500}.vr small{display:block;color:var(--mut);font-size:14px}.vm{margin-top:26px}.vm>.top{margin-bottom:6px}.vm>.top strong{font:400 24px var(--serif);white-space:nowrap}
 #login{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;overflow:auto;text-align:center;color:var(--mut)}#login[hidden]{display:none}#login>div{width:min(100%,460px);padding:0 24px 40px}#login img{width:calc(100% + 48px);margin:0 -24px 20px;display:block;-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}#login .btn{width:100%;min-height:52px;font-size:17px}#login p{margin-top:14px}#login h2{color:var(--ink);margin-bottom:16px}#login .acts{flex-wrap:nowrap}#login[data-stap=in] .lw,#login[data-stap=wie] .li{display:none}
 img[data-b]:not([src]){min-height:60px;background:var(--pan2)}
@@ -132,6 +132,7 @@ img[data-b]:not([src]){min-height:60px;background:var(--pan2)}
 <script src="kempenstede.js"></script>
 <script src="agenda.js"></script>
 <script src="geld.js"></script>
+<script src="rit.js"></script>
 <script src="dossier.js"></script>
 <script src="start.js"></script>
 <script type="module" src="web.js"></script>

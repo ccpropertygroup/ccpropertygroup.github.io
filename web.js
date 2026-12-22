@@ -63,7 +63,7 @@ function bewaarBestand(naam, blob) { const a = document.createElement('a'); a.hr
 /* ---- Google Agenda en reservekopie, via twee Apps Scripts in het CC-account ---- */
 const mcp = AGENDA ? {async callTool(_, actie, invoer) {
   if (!navigator.onLine) throw {code: 'offline'};
-  const r = await fetch(/^(reservekopie|bestand)$/.test(actie) ? KOPIE : AGENDA, {method: 'POST', body: JSON.stringify({token: await wie.getIdToken(), sleutel: config.apiKey, actie, invoer})}), j = await r.json();
+  const r = await fetch(/^(reservekopie|bestand|rit)$/.test(actie) ? KOPIE : AGENDA, {method: 'POST', body: JSON.stringify({token: await wie.getIdToken(), sleutel: config.apiKey, actie, invoer})}), j = await r.json();
   if (j.fout) throw {code: j.fout}; return {payload: j};
 }} : null;
 

@@ -6,6 +6,7 @@ const DO = {
   ...Object.fromEntries(['uur', 'kost', 'rit', 'vast', 'fact', 'ink', 'taak', 'ag', 'gev', 'contact', 'doc', 'mat', 'fotoZ'].map(k => [k, id => formulier(k, id)])),
   installeer: async () => { const p = desk; if (!p) return toestel(); desk = null; inst = ''; p.prompt(); await p.userChoice.catch(() => {}); teken(); },
   geenapp: () => { ls('cc-geenapp', '1'); teken(); }, toestel: () => toestel(),
+  ritstart: () => ritStart(), ritstop: () => ritStop(),
   start: () => klokStart(), stop: w => klokStop(w), saldo: () => formulier('saldo'), dossier: () => formulier('dossier', S.pand), vz: k => { ls('cc-vooruit', k); teken(true); },
   pandN: () => formulier('pandE'), pandE: () => formulier('pandE', S.pand), sync: () => haal(), push: () => duw(),
   factuur: m => {
@@ -16,7 +17,7 @@ const DO = {
   matkost: () => { const r = D.materiaal.filter(m => m.pand === S.pand && m.klaar && !m.kost), t = som(r, m => num(m.prijs) * (num(m.aantal) || 1)), oud = new Set(D.kosten.map(k => k.id)); formulier('kost', null, {firma: KI, betaald: KI, pand: S.pand, cat: 'Materiaal', wat: r.map(m => (num(m.aantal) > 1 ? nf(num(m.aantal), 0, 2) + ' ' : '') + m.wat).join(', ').slice(0, 120), ...(t ? {bedrag: t} : {})}); S.naKost = () => { if (D.kosten.some(k => !oud.has(k.id) && k.pand === r[0].pand)) { S.naKost = null; r.forEach(m => schrijf('materiaal/' + m.id, 'update', {kost: true})); } }; },
   csv: s => {
     const r = D[s].filter(x => x.datum.startsWith(S.m) && (s !== 'kosten' || firma(x) === S.f)).sort((a, b) => a.datum.localeCompare(b.datum));
-    const T = {uren: [['Datum', 'Wie', 'Voor', 'Van', 'Tot', 'Uren', 'Wat', 'Pand'], u => [u.datum, u.wie, u.voor, u.van, u.tot, nf(num(u.uren), 0, 2), u.wat, adres(u.pand)]], ritten: [['Datum', 'Wie', 'Van', 'Naar', 'Km', 'Voor', 'Waarom'], x => [x.datum, x.wie, x.van, x.naar, nf(km(x), 0, 1), x.voor, x.reden]], kosten: [['Datum', 'Wat', 'Soort', 'Bedrag incl. btw', 'Btw %', 'Betaald door', 'Terugbetaald', 'Pand'], k => [k.datum, k.wat, k.cat, nf(num(k.bedrag), 2), k.btw, k.betaald, k.betaald !== firma(k) ? (k.terug ? 'ja' : 'nee') : '', adres(k.pand)]]}[s];
+    const T = {uren: [['Datum', 'Wie', 'Voor', 'Van', 'Tot', 'Uren', 'Wat', 'Pand'], u => [u.datum, u.wie, u.voor, u.van, u.tot, nf(num(u.uren), 0, 2), u.wat, adres(u.pand)]], ritten: [['Datum', 'Wie', 'Vertrek', 'Aankomst', 'Van', 'Naar', 'Km', 'Voor', 'Waarom'], x => [x.datum, x.wie, x.vertrek, x.aankomst, x.van, x.naar, nf(km(x), 0, 1), x.voor, x.reden]], kosten: [['Datum', 'Wat', 'Soort', 'Bedrag incl. btw', 'Btw %', 'Betaald door', 'Terugbetaald', 'Pand'], k => [k.datum, k.wat, k.cat, nf(num(k.bedrag), 2), k.btw, k.betaald, k.betaald !== firma(k) ? (k.terug ? 'ja' : 'nee') : '', adres(k.pand)]]}[s];
     bewaarAls(`${s === 'kosten' ? S.f : 'CC'} ${s === 'ritten' ? 'kilometers' : s} ${S.m}.csv`, csv([T[0], ...r.map(T[1])]), 'text/csv');
   }
 };
@@ -74,7 +75,7 @@ async function start(h) {
   const heb = new Set(), t = setTimeout(() => { if (!klaar) { fout = 'De gegevens laden traag. Controleer je verbinding.'; teken(); } }, 10000);
   const er = () => { clearTimeout(t); fout = 'De verbinding met de gegevens is weg. Sluit de app en open ze opnieuw.'; teken(); };
   const ok = k => { heb.add(k); if (heb.size >= COLS.length + 4 && !klaar) { klaar = true; clearTimeout(t); fout = ''; if (h?.sheet) { teken(); formulier(h.sheet.type, h.sheet.id, h.sheet.v); return; } } if (klaar) { S.naKost?.(); teken(); } };
-  for (const c of [...COLS, 'klok']) db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({...d.data(), id: d.id})); ok(c); }, er);
+  for (const c of [...COLS, 'klok']) db.collection(c).onSnapshot(s => { D[c] = s.docs.map(d => ({...d.data(), id: d.id})); if (c === 'klok') volgRit(); ok(c); }, er);
   db.doc('instellingen/app').onSnapshot(s => { D.inst = s.data() || {}; ok('inst'); }, er);
   db.doc('sync/google').onSnapshot(s => { D.goog = s.data() || null; ok('goog'); }, er);
   db.doc('sync/kopie').onSnapshot(s => { D.kopie = s.data() || null; ok('kopie'); }, er);

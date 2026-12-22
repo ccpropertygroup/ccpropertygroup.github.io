@@ -1,7 +1,7 @@
 /* Kern: getallen, datums, gegevens, opslaan, formulieren, tekenen.
    Gedeelde databank (db, Firestore), één document per item:
    uren, ritten, kosten, vast, inkomsten, facturen/<jjjj-mm>, taken, agenda (nog niet in Google),
-   panden, materiaal, fotos, contacten, documenten, klok/<naam> (lopende klok), sync/google, sync/kopie, instellingen/app.
+   panden, materiaal, fotos, contacten, documenten, plaatsen (namen bij gps-punten), klok/<naam> en klok/rit-<naam> (lopende klok en rit), sync/google, sync/kopie, instellingen/app.
    Twee firma's: CC (brons) en Kempenstede (zilver). Het veld firma zegt bij wie iets hoort; panden zijn altijd van Kempenstede. */
 const $ = (s, r = document) => r.querySelector(s);
 const main = $('#main'), dlg = $('#dlg'), toast = $('#toast');
@@ -9,7 +9,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const P = ['Kaelan', 'Seppe'], KI = 'Kempenstede', BET = ['CC', KI, ...P], FI3 = ['CC', KI, 'Allebei'];
 const CAT = ['Materiaal', 'Gereedschap', 'Vervoer', 'Verzekering', 'Boekhouder en notaris', 'Software', 'Kantoor', 'Bank', 'Andere'];
 const VOOR = ['DDA', KI, 'CC intern', 'Andere'];
-const COLS = ['uren', 'ritten', 'kosten', 'vast', 'inkomsten', 'facturen', 'taken', 'agenda', 'panden', 'materiaal', 'fotos', 'contacten', 'documenten'];
+const COLS = ['uren', 'ritten', 'kosten', 'vast', 'inkomsten', 'facturen', 'taken', 'agenda', 'panden', 'materiaal', 'fotos', 'contacten', 'documenten', 'plaatsen'];
 
 /* ---- getallen en datums ---- */
 const num = v => {

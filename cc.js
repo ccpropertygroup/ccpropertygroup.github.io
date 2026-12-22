@@ -54,7 +54,7 @@ const urenRij = u => rijH('uur:' + u.id, av(u.wie), u.wat || u.voor, pt([u.voor,
 V.uren = () => {
   const r = nieuwst(D.uren.filter(u => u.datum.startsWith(S.m))), dda = r.filter(u => u.voor === 'DDA'), x = factuurVan(S.m), b = som(dda, u => u.uren) * I('tarief', 0), st = factStatus(x);
   const j = S.m.slice(0, 4), jaar = som(D.uren.filter(u => u.voor === 'DDA' && u.datum.startsWith(j)), u => u.uren), doel = I('doel', 0);
-  return `<div class="top"><h1>Uren</h1>${mnd()}</div>${TU()}${klokHtml()}<div style="height:14px"></div>
+  return `<div class="top"><h1>Uren</h1>${mnd()}</div>${TU()}${klokHtml('uren')}<div style="height:14px"></div>
 ${fig([[uur(som(r, u => u.uren)), 'samen deze maand'], [eur(b), 'voor DDA, excl. btw', 'br'], [eur(b * (1 + I('btw', 21) / 100)), `met ${nf(I('btw', 21))} % btw`]])}
 ${urenBalk(r, 0)}
 ${doel ? `<p class="sm mut" style="margin-top:10px">${j}: ${uur(jaar)} van ${uur(doel)} voor DDA, nog ${uur(Math.max(0, doel - jaar))} te gaan.</p>` : ''}
@@ -75,19 +75,19 @@ FORM.uur = (id, v) => {
 const km = r => num(r.km) * (r.retour ? 2 : 1);
 V.ritten = () => {
   const r = nieuwst(D.ritten.filter(x => x.datum.startsWith(S.m))), t = som(r, km), v = I('kmtarief', 0), j = S.m.slice(0, 4);
-  return `<div class="top"><h1>Kilometers</h1>${mnd()}</div>${TU()}
+  return `<div class="top"><h1>Kilometers</h1>${mnd()}</div>${TU()}${klokHtml('rit')}<div style="height:14px"></div>
 ${fig([[nf(t) + ' km', 'deze maand', 'br'], v ? [eur2(t * v), `aan ${eur2(v)} per km`] : null, [nf(som(D.ritten.filter(x => x.datum.startsWith(j)), km)) + ' km', 'in ' + j]])}
 ${VOOR.map(w => [w, som(r.filter(x => x.voor === w), km)]).filter(x => x[1]).map(x => `<div class="cat"><span>${esc(x[0])}</span><div class="bar"><i style="width:${x[1] / t * 100}%;background:var(--br)"></i></div><span>${nf(x[1])} km</span></div>`).join('')}
 ${dl && r.length ? '<div class="acts" style="margin-top:14px"><button class="btn" data-do="csv:ritten">Download lijst</button></div>' : ''}
-${r.length ? perDag(r, x => rijH('rit:' + x.id, av(x.wie), `${x.van} → ${x.naar}`, pt([x.voor, x.retour ? 'heen en terug' : '', x.reden]), nf(km(x)) + ' km')) : leeg('Nog geen ritten in ' + mndNaam(S.m), 'Noteer van waar naar waar je rijdt en waarom. De afstand van een rit die je al eens deed, vult de app zelf in.', 'Rit toevoegen', 'rit')}${fab('rit', 'Rit')}`;
+${r.length ? perDag(r, x => rijH('rit:' + x.id, av(x.wie), `${x.van} → ${x.naar}`, pt([x.vertrek && x.aankomst ? x.vertrek + '–' + x.aankomst : '', x.voor, x.retour ? 'heen en terug' : '', x.reden]), nf(km(x)) + ' km')) : leeg('Nog geen ritten in ' + mndNaam(S.m), 'Noteer van waar naar waar je rijdt en waarom. De afstand van een rit die je al eens deed, vult de app zelf in.', 'Rit toevoegen', 'rit')}${fab('rit', 'Rit')}`;
 };
-FORM.rit = id => {
-  const o = vind('ritten', id), pl = D.ritten.flatMap(r => [r.van, r.naar]), l = nieuwst(D.ritten)[0];
-  return {titel: o ? 'Rit wijzigen' : 'Rit toevoegen', v: o ? {...o, retour: o.retour ? 'Heen en terug' : 'Enkel'} : {wie: ik(), datum: vandaag(), voor: S.f === KI ? KI : ls('cc-voor') || 'DDA', retour: 'Heen en terug', van: l?.van || ''},
-    velden: [['wie', 'Wie reed', 'seg', P], ['datum', 'Datum', 'date'], [['van', 'Van', 'lijst', pl], ['naar', 'Naar', 'lijst', pl]], ['km', 'Kilometers, enkel', 'num'], ['retour', 'Rit', 'seg', ['Enkel', 'Heen en terug']], ['voor', 'Voor wie', 'seg', VOOR], ['reden', 'Waarom', 'text', 'placeholder="bv. werf, bezichtiging, bank"']],
-    bij(f, e) { if (!e || !['van', 'naar'].includes(e.target.name)) return; const a = f.van.value.trim().toLowerCase(), b = f.naar.value.trim().toLowerCase(), r = a && b && D.ritten.find(r => [[a, b], [b, a]].some(([x, y]) => r.van.toLowerCase() === x && r.naar.toLowerCase() === y)); if (r && !f.km.dataset.zelf) f.km.value = nf(num(r.km), 0, 1); },
+FORM.rit = (id, v) => {
+  const kl = !vind('ritten', id) && v?.klok, o = vind('ritten', id), pl = D.ritten.flatMap(r => [r.van, r.naar]), l = nieuwst(D.ritten)[0];
+  return {titel: o ? 'Rit wijzigen' : kl ? 'Rit gestopt' : 'Rit toevoegen', uitleg: kl ? v.uitleg : '', extra: kl ? [['Wis de rit zonder te bewaren', async () => { if (await schrijf('klok/' + kl, 'delete')) { ls('cc-spoor', ''); dlg.close(); melding('Rit gewist'); } }]] : null, v: o ? {...o, retour: o.retour ? 'Heen en terug' : 'Enkel'} : {wie: ik(), datum: vandaag(), voor: S.f === KI ? KI : ls('cc-voor') || 'DDA', retour: 'Heen en terug', van: l?.van || ''},
+    velden: [['wie', 'Wie reed', 'seg', P], ['datum', 'Datum', 'date'], [['van', 'Van', 'lijst', pl], ['naar', 'Naar', 'lijst', pl]], ['km', kl ? 'Kilometers' : 'Kilometers, enkel', 'num'], [['vertrek', 'Vertrek', 'time'], ['aankomst', 'Aankomst', 'time']], ['retour', 'Rit', 'seg', ['Enkel', 'Heen en terug']], ['voor', 'Voor wie', 'seg', VOOR], ['reden', 'Waarom', 'text', 'placeholder="bv. werf, bezichtiging, bank"']],
+    bij(f, e) { if (!e || (kl && f.km.value) || !['van', 'naar'].includes(e.target.name)) return; const a = f.van.value.trim().toLowerCase(), b = f.naar.value.trim().toLowerCase(), r = a && b && D.ritten.find(r => [[a, b], [b, a]].some(([x, y]) => r.van.toLowerCase() === x && r.naar.toLowerCase() === y)); if (r && !f.km.dataset.zelf) f.km.value = nf(num(r.km), 0, 1); },
     check: o => !o.van || !o.naar ? 'Vul van en naar in.' : num(o.km) <= 0 ? 'Vul het aantal kilometers in.' : !o.datum ? 'Kies een datum.' : '',
-    async bewaar(n) { n.km = num(n.km); n.retour = n.retour !== 'Enkel'; if (!await zet('ritten', id || uid(), n)) return false; if (!o) { S.m = n.datum.slice(0, 7); melding(nf(km(n)) + ' km genoteerd'); } }, wis: o && (() => wis('ritten', o, 'Rit'))};
+    async bewaar(n) { n.km = num(n.km); n.retour = n.retour !== 'Enkel'; if (!await zet('ritten', id || uid(), n)) return false; if (kl) { schrijf('klok/' + kl, 'delete'); ls('cc-spoor', ''); onthoudPlaats(n.van, v.plek.van); onthoudPlaats(n.naar, v.plek.naar); } if (!o) { S.m = n.datum.slice(0, 7); melding(nf(km(n)) + ' km genoteerd'); } }, wis: o && (() => wis('ritten', o, 'Rit'))};
 };
 
 /* ---- geldschermen ---- */

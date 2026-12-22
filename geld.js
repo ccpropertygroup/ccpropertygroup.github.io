@@ -5,9 +5,12 @@ const klokVan = w => D.klok.find(k => k.id === w);
 const tijdVan = d => p2(d.getHours()) + ':' + p2(d.getMinutes());
 const duur = s => { const m = Math.max(0, Math.floor((Date.now() - new Date(s)) / 6e4)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' u ' + p2(m % 60); };
 const sinds = s => { const d = new Date(s), dg = iso(d); return (dg === vandaag() ? '' : dg === dPlus(vandaag(), -1) ? 'gisteren ' : kort(dg) + ' ') + tijdVan(d); };
-function klokHtml() {
-  const w = ik(), k = klokVan(w), a = D.klok.filter(x => x.id !== w && P.includes(x.id));
-  return `<div class="klok ${k ? 'aan' : ''}">${k ? `<div><b data-duur="${esc(k.start)}">${duur(k.start)}</b><span class="mut sm">Bezig sinds ${esc(sinds(k.start))}</span></div><button class="btn p" data-do="stop:${w}"><i class="st"></i>Stop</button>` : `<div><span>Begin je te werken?</span></div><button class="btn p" data-do="start"><i></i>Start</button>`}${a.map(x => `<span class="mut sm" style="flex-basis:100%">${esc(x.id)} is bezig sinds ${esc(sinds(x.start))} (<span data-duur="${esc(x.start)}">${duur(x.start)}</span>)</span>`).join('')}</div>`;
+function klokHtml(wat = 'alles') {
+  const w = ik(), uren = wat !== 'rit', rit = wat !== 'uren', k = uren && klokVan(w), r = rit && ritVan(w), stop = (doe, t, b) => `<button class="btn p" data-do="${doe}" ${b ? 'disabled' : ''}><i class="st"></i>${t}</button>`;
+  const paneel = (s, t, extra, knop) => `<div class="klok aan"><div><b data-duur="${esc(s)}">${duur(s)}</b><span class="mut sm">${t} ${esc(sinds(s))}${extra}</span></div>${knop}</div>`;
+  const kn = [uren && !k && `<button class="btn ${r ? '' : 'p'}" data-do="start"><i></i>Start werk</button>`, rit && !r && `<button class="btn ${k ? '' : 'p'}" data-do="ritstart"><i></i>Start rit</button>`].filter(Boolean);
+  const a = D.klok.filter(x => (uren && x.id !== w && P.includes(x.id)) || (rit && x.id.startsWith('rit-') && x.id !== 'rit-' + w));
+  return `${k ? paneel(k.start, 'Bezig sinds', '', stop('stop:' + w, 'Stop werk')) : ''}${r ? paneel(r.start, 'Onderweg sinds', ` · <span data-ritkm>${ritStand(spoorVan(r))}</span>`, stop('ritstop', ritBezig === 'stop' ? 'Berekenen…' : 'Stop rit', ritBezig === 'stop')) : ''}${kn.length ? `<div class="kst">${kn.join('')}</div>` : ''}${a.length ? `<p class="mut sm" style="margin-top:10px">${a.map(x => `${esc(x.id.replace('rit-', ''))} is ${x.id.startsWith('rit-') ? 'onderweg' : 'bezig'} sinds ${esc(sinds(x.start))} (<span data-duur="${esc(x.start)}">${duur(x.start)}</span>)`).join('<br>')}</p>` : ''}`;
 }
 setInterval(() => document.querySelectorAll('[data-duur]').forEach(e => { e.textContent = duur(e.dataset.duur); }), 15000);
 async function klokStart() { const w = ik(); if (klokVan(w)) return; if (await zet('klok', w, {start: new Date().toISOString(), voor: ls('cc-voor') || 'DDA'})) melding('Klok gestart om ' + tijdVan(new Date())); }
