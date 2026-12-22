@@ -23,7 +23,7 @@ function punt(k, pos, dwing) {
   }
   ls('cc-spoor', JSON.stringify(s)); document.querySelectorAll('[data-ritkm]').forEach(e => { e.textContent = ritStand(s); }); return s;
 }
-const ritStand = s => s.km >= .1 ? nf(s.km, 1) + ' km gemeten' : 'gps staat aan';
+const ritStand = s => s.km >= .1 ? nf(s.km, 1) + ' km gemeten' : s.l ? 'gps staat aan' : ritBezig === 'start' ? 'locatie zoeken…' : 'geen locatie, alleen de tijd loopt';
 /* de beste positie binnen 12 seconden */
 const plek = () => new Promise((goed, fout) => {
   if (!navigator.geolocation) return fout({code: 0});
@@ -46,7 +46,7 @@ async function ritStart() {
   const w = ik(), id = 'rit-' + w; if (ritVan(w) || ritBezig) return; ritBezig = 'start';
   const p = plek().catch(e => e), nu = new Date(); ls('cc-spoor', '');
   if (!await zet('klok', id, {start: nu.toISOString(), voor: ls('cc-voor') || 'DDA'})) { ritBezig = ''; return; }
-  melding('Rit gestart om ' + tijdVan(nu)); const pos = await p; ritBezig = '';
+  melding('Rit gestart om ' + tijdVan(nu)); const pos = await p; ritBezig = ''; teken(true);
   if (pos?.coords) { const k = ritVan(w); if (k) { punt(k, pos, true); await schrijf('klok/' + id, 'update', {lat: r5(pos.coords.latitude), lng: r5(pos.coords.longitude)}); } }
   else melding(pos?.code === 1 ? 'Je locatie staat uit voor deze app. De tijd loopt wel, de kilometers vul je zelf in.' : 'Je locatie is niet gevonden. De tijd loopt wel, de kilometers vul je zelf in.');
 }
