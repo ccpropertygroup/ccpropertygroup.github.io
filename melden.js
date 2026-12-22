@@ -5,7 +5,9 @@ const meldInst = () => { try { return JSON.parse(ls('cc-meld') || 'null'); } cat
 const toestelId = () => { let i = ls('cc-toestel'); if (!i) { i = uid(); ls('cc-toestel', i); } return i; };
 const VOORAF = [['0', 'Niet'], ['15', '15 minuten vooraf'], ['30', '30 minuten vooraf'], ['60', '1 uur vooraf'], ['120', '2 uur vooraf'], ['180', '3 uur vooraf']];
 
-const HOETOE = 'Je toestel laat deze app nog geen meldingen tonen. Open ccpropertygroup.github.io eens gewoon in je browser (niet via het icoon) en zet daar de meldingen aan: daar zie je de vraag wel. Of houd het CC-icoon ingedrukt, tik op App-info en zet Meldingen aan. Open daarna de app opnieuw, dan gaat de rest vanzelf.';
+const SAMSUNG = /SamsungBrowser/.test(navigator.userAgent); // Samsung Internet 31 geeft op de vraag nooit antwoord (gezien op 22 december 2026): daar moet de app via Chrome op het toestel
+const HOETOE = SAMSUNG ? 'Samsung Internet laat meldingen van deze app niet door. Open Chrome, ga naar ccpropertygroup.github.io, log in en kies bij de drie puntjes Toevoegen aan startscherm. Zet de meldingen aan in die nieuwe app en verwijder deze.'
+  : 'Je toestel laat deze app nog geen meldingen tonen. Houd het CC-icoon ingedrukt, tik op App-info en zet Meldingen aan. Open daarna de app opnieuw, dan gaat de rest vanzelf.';
 /* De vraag van het toestel kan onzichtbaar blijven, en sommige browsers melden niet dat het antwoord ja was. Daarom vragen we het intussen ook langs twee andere wegen
    (permissions en pushManager) en zetten we de bevindingen als hulp in toestellen/<id>, zonder token, zodat Claude kan zien waar het vastzit. */
 const metGrens = (p, ms) => Promise.race([Promise.resolve(p).catch(e => 'fout ' + (e?.name || '')), new Promise(r => setTimeout(r, ms, 'geen antwoord'))]);
@@ -21,7 +23,7 @@ async function meldHulp(extra) { try { if (meldInst()?.aan) return; const s = aw
 async function magMelden(zeg) {
   zeg('Wacht op jou…', 'Je toestel vraagt of deze app meldingen mag tonen. Kies Toestaan.'); let klok, hulp, antwoord = 'open'; const t0 = Date.now();
   const vraag = Promise.resolve(Notification.requestPermission()).then(k => { antwoord = k; return k === 'granted' ? k : magAl().then(m => m ? 'granted' : k); }), mag = new Promise(r => { klok = setInterval(async () => { if (Notification.permission === 'denied') r('denied'); else if (await magAl()) r('granted'); }, 1000); });
-  hulp = setTimeout(() => { zeg('Wacht op jou…', 'Zie je geen vraag? ' + HOETOE.slice(HOETOE.indexOf('Open '))); meldHulp({antwoord, sek: 5}); }, 5000);
+  hulp = setTimeout(() => { zeg('Wacht op jou…', SAMSUNG ? HOETOE : 'Zie je geen vraag? ' + HOETOE.slice(HOETOE.indexOf('Houd '))); meldHulp({antwoord, sek: 5}); }, 5000);
   let k = 'default'; try { k = await Promise.race([vraag, mag, new Promise(r => setTimeout(r, 12e4, 'default'))]); } finally { clearInterval(klok); clearTimeout(hulp); }
   if (k !== 'granted') meldHulp({antwoord, uit: k, sek: Math.round((Date.now() - t0) / 1000)}); return k;
 }

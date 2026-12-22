@@ -4,7 +4,7 @@ const ga = h => { location.hash = h; };
 const DO = {
   mnd: n => { S.m = mndPlus(S.m, +n); S.j = S.m.slice(0, 4); teken(true); }, jr: n => { S.j = String(+S.j + +n); teken(true); }, wk: n => { S.w = +n ? dPlus(S.w, +n * 7) : maandag(vandaag()); teken(true); }, tab: t => { S.tab = t; teken(true); }, ga,
   ...Object.fromEntries(['uur', 'kost', 'rit', 'vast', 'fact', 'ink', 'taak', 'ag', 'gev', 'contact', 'doc', 'mat', 'fotoZ'].map(k => [k, id => formulier(k, id)])),
-  installeer: async () => { const p = desk; if (!p) return toestel(); desk = null; inst = ''; p.prompt(); await p.userChoice.catch(() => {}); teken(); },
+  installeer: async () => { const p = desk; if (!p || SAMSUNG) return toestel(); desk = null; inst = ''; p.prompt(); await p.userChoice.catch(() => {}); teken(); },
   meld: () => formulier('meld'), geenmeld: () => { ls('cc-geenmeld', '1'); teken(); }, bod: () => formulier('bod'), geenapp: () => { ls('cc-geenapp', '1'); teken(); }, toestel: () => toestel(),
   ritstart: () => ritStart(), ritstop: () => ritStop(),
   start: () => klokStart(), stop: w => klokStop(w), saldo: () => formulier('saldo'), dossier: () => formulier('dossier', S.pand), vz: k => { ls('cc-vooruit', k); teken(true); },
@@ -54,9 +54,9 @@ addEventListener('appinstalled', () => { desk = null; inst = 'installed'; meldin
 function toestel() {
   dlg.dataset.f = 'c';
   dlg.innerHTML = `<form method="dialog"><h2 id="dt">Op je toestel zetten</h2>
-${staatOp || inst === 'installed' ? '<p>De app staat al op dit toestel. Je vindt ze tussen je andere apps.</p>' : desk ? '<button type="button" class="btn p" id="ti">Installeer op dit toestel</button>' : ''}
-<h3>Samsung</h3><p>Open dit webadres in <b>Internet</b> en tik op het pijltje naar beneden in de adresbalk. Zie je dat niet, tik dan rechtsonder op <b>⋮</b>, op <b>Toevoegen aan</b> en op <b>Startscherm</b>.</p>
-<h3>Computer en Android met Chrome</h3><p>Klik rechts in de adresbalk op het installeericoon, of open <b>⋮</b> en kies <b>App installeren</b>.</p>
+${staatOp || inst === 'installed' ? '<p>De app staat al op dit toestel. Je vindt ze tussen je andere apps.</p>' : desk && !SAMSUNG ? '<button type="button" class="btn p" id="ti">Installeer op dit toestel</button>' : ''}
+<h3>Android en Samsung</h3><p>Gebruik <b>Chrome</b>, niet Samsung Internet: daar werken de meldingen niet. Tik in Chrome op <b>⋮</b>, op <b>Toevoegen aan startscherm</b> en op <b>Installeren</b>.</p>
+<h3>Computer</h3><p>Klik in Chrome of Edge rechts in de adresbalk op het installeericoon.</p>
 <h3>iPhone</h3><p>Open dit webadres in <b>Safari</b>, tik op <b>Deel</b> en kies <b>Zet op beginscherm</b>.</p>
 <div class="dv"><span></span><button class="btn">Sluiten</button></div></form>`;
   $('#ti')?.addEventListener('click', () => { DO.installeer(); dlg.close(); });
