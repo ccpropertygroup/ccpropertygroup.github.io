@@ -137,7 +137,7 @@ function formulier(type, id, v) {
   S.sheet = {type, id}; const w = {...F.v, ...(v || {})};
   dlg.dataset.f = F.f || (S.f === KI ? 'k' : 'c');
   dlg.innerHTML = `<form method="dialog" novalidate><h2 id="dt">${esc(F.titel)}</h2>${F.uitleg ? `<p class="mut sm">${esc(F.uitleg)}</p>` : ''}${F.velden.filter(Boolean).map(f => Array.isArray(f[0]) ? `<div class="tw">${f.map(x => veld(x, w)).join('')}</div>` : veld(f, w)).join('')}${F.extra ? `<div class="acts">${F.extra.map((x, i) => `<button type="button" class="btn" data-x="${i}">${esc(x[0])}</button>`).join('')}</div>` : ''}<p class="red sm" id="fe" role="alert" hidden></p><div class="dv">${F.wis ? '<button type="button" class="btn r" id="fw">Verwijder</button>' : '<button type="button" class="btn" id="fx">Annuleer</button>'}<button class="btn p" id="fo">${F.knop || 'Bewaar'}</button></div></form>`;
-  const form = $('form', dlg), wrong = t => { const e = $('#fe'); e.textContent = t; e.hidden = false; };
+  const form = $('form', dlg), wrong = t => { if (!form.isConnected) return melding(t); const e = $('#fe'); e.textContent = t; e.hidden = false; };
   $('#fx')?.addEventListener('click', () => dlg.close());
   $('#fw')?.addEventListener('click', () => { dlg.close(); F.wis(); });
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => F.extra[b.dataset.x][1]());
@@ -146,7 +146,7 @@ function formulier(type, id, v) {
     e.preventDefault(); const o = lees(), t = F.check?.(o, form); if (t) return wrong(t);
     const b = $('#fo'); b.disabled = true; b.textContent = 'Bezig…';
     const terug = () => { b.disabled = false; b.textContent = F.knop || 'Bewaar'; };
-    try { if (await F.bewaar(o, form) === false) return terug(); dlg.close(); } catch (x) { terug(); wrong(x?.message || 'Dat lukte niet. Probeer het opnieuw.'); }
+    try { if (await F.bewaar(o, form) === false) return terug(); if (form.isConnected) dlg.close(); } catch (x) { terug(); wrong(x?.message || 'Dat lukte niet. Probeer het opnieuw.'); }
   });
   if (!dlg.open) dlg.showModal();
 }

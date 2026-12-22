@@ -5,9 +5,14 @@ const meldInst = () => { try { return JSON.parse(ls('cc-meld') || 'null'); } cat
 const toestelId = () => { let i = ls('cc-toestel'); if (!i) { i = uid(); ls('cc-toestel', i); } return i; };
 const VOORAF = [['0', 'Niet'], ['15', '15 minuten vooraf'], ['30', '30 minuten vooraf'], ['60', '1 uur vooraf'], ['120', '2 uur vooraf'], ['180', '3 uur vooraf']];
 
-async function meldAan(v, stil) {
-  if (Notification.permission !== 'granted' && (stil || await Notification.requestPermission() !== 'granted')) throw new Error('Je toestel houdt meldingen van deze app tegen. Zet ze aan bij de instellingen van je toestel, onder Apps of Sites, en probeer opnieuw.');
-  let token; try { token = await window.meldAdres(); } catch { throw new Error(navigator.onLine ? 'Dit toestel laat geen meldingen toe voor deze app. Gebruik de app op je startscherm.' : 'Geen internet. Probeer opnieuw als je verbinding hebt.'); }
+const MELDSTAP = {laden: 1, worker: 2};
+async function meldAan(v, stil, zeg = () => {}) {
+  if (Notification.permission !== 'granted') {
+    let k = 'denied'; if (!stil) { zeg('Wacht op jou…', 'Je toestel vraagt of deze app meldingen mag tonen. Kies Toestaan. Zie je geen vraag? Kijk dan bovenaan bij het webadres naar een belletje en tik erop.'); k = await Promise.race([Notification.requestPermission(), new Promise(r => setTimeout(r, 9e4, 'wacht'))]); }
+    if (k !== 'granted') throw new Error(k === 'wacht' ? 'Je toestel kreeg geen antwoord op de vraag of de app meldingen mag tonen. Zet meldingen voor deze app aan bij de instellingen van je toestel, onder Apps of Sites, en probeer opnieuw.' : 'Je toestel houdt meldingen van deze app tegen. Zet ze aan bij de instellingen van je toestel, onder Apps of Sites, en probeer opnieuw.');
+  }
+  zeg('Aanmelden…', 'Je toestel wordt aangemeld. Dat duurt hoogstens een minuut.');
+  let token; try { token = await window.meldAdres(); } catch (e) { throw new Error(!navigator.onLine ? 'Geen internet. Probeer opnieuw als je verbinding hebt.' : e?.message === 'kan niet' ? 'Dit toestel laat geen meldingen toe voor deze app. Gebruik de app op je startscherm.' : `Het aanmelden van dit toestel lukte niet (stap ${MELDSTAP[e?.message] || 3}). Sluit de app, open ze opnieuw en probeer nog eens. Lukt het dan nog niet, stuur Claude dan een schermafdruk hiervan.${e?.code || e?.name === 'AbortError' ? ' Code: ' + (e.code && typeof e.code === 'string' ? e.code : e.name) : ''}`); }
   const o = {aan: true, vooraf: +v.vooraf, les: v.les !== false, avond: v.avond !== false, week: v.week !== false, geld: v.geld !== false}, wie = ik(), {aan, ...r} = o;
   await db.doc('toestellen/' + toestelId()).set({...r, wie, token, op: new Date().toISOString(), nieuw: !stil});
   ls('cc-meld', JSON.stringify({...o, wie, token, op: Date.now()}));
@@ -26,9 +31,10 @@ FORM.meld = () => {
     v: {aan: m.aan === false ? 'Uit' : 'Aan', vooraf: String(m.vooraf ?? 60), les: jn(m.les), avond: jn(m.avond), week: jn(m.week), geld: jn(m.geld)},
     velden: [['aan', 'Meldingen', 'seg', ['Aan', 'Uit']], ['vooraf', 'Voor een afspraak begint', 'sel', VOORAF], k && ['les', 'Ook voor je lessen en examens', 'seg', ['Ja', 'Nee']], ['avond', 'Om 20 uur: wat staat er morgen op het programma', 'seg', ['Ja', 'Nee']], ['week', 'Op zondagavond: jullie weekoverzicht', 'seg', ['Ja', 'Nee']], ['geld', 'Btw, facturen en een vergeten klok', 'seg', ['Ja', 'Nee']]],
     bij: f => ['vooraf', 'les', 'avond', 'week', 'geld'].forEach(x => toon(f, x, f.aan.value === 'Aan' && (x !== 'les' || f.vooraf.value !== '0'))),
-    async bewaar(n) {
+    async bewaar(n, f) {
       if (n.aan === 'Uit') { await meldUit(); melding('Meldingen staan uit op dit toestel'); teken(true); return; }
-      await meldAan({vooraf: n.vooraf, les: n.les !== 'Nee', avond: n.avond === 'Ja', week: n.week === 'Ja', geld: n.geld === 'Ja'});
+      const u = $('p.mut', f), t = u.textContent, zeg = (knop, uitleg) => { if (f.isConnected) { $('#fo').textContent = knop; u.textContent = uitleg; } };
+      try { await meldAan({vooraf: n.vooraf, les: n.les !== 'Nee', avond: n.avond === 'Ja', week: n.week === 'Ja', geld: n.geld === 'Ja'}, false, zeg); } catch (e) { u.textContent = t; throw e; }
       melding('Meldingen staan aan. Binnen 10 minuten krijg je een eerste melding.'); teken(true);
     }};
 };

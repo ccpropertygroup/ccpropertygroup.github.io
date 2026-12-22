@@ -61,10 +61,14 @@ document.addEventListener('click', async e => {
 function bewaarBestand(naam, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = naam; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 
 /* ---- meldingen ---- het adres van dit toestel bij Firebase, pas geladen als je meldingen aanzet */
+/* elke stap heeft een grens in tijd: blijft er een hangen, dan zegt melden.js welke (laden, worker of adres) */
 let ma = null;
+const binnen = (p, ms, stap) => Promise.race([p, slaap(ms).then(() => { throw new Error(stap); })]);
 window.meldAdres = async () => {
-  const m = await import('./vendor/melding.js'); if (!await m.isSupported()) throw new Error('kan niet');
-  ma ||= m.getMessaging(m.initializeApp(config)); return m.getToken(ma, {serviceWorkerRegistration: await navigator.serviceWorker.ready});
+  const m = await binnen(import('./vendor/melding.js'), 20000, 'laden').catch(() => { throw new Error('laden'); }); if (!await binnen(m.isSupported(), 5000, 'laden')) throw new Error('kan niet');
+  const w = navigator.serviceWorker, reg = await binnen(w.ready, 4000, 'worker').catch(() => binnen(w.register('sw.js', {updateViaCache: 'none'}).then(() => w.ready), 20000, 'worker')).catch(() => { throw new Error('worker'); });
+  ma ||= m.getMessaging(m.initializeApp(config)); const vraag = () => binnen(m.getToken(ma, {serviceWorkerRegistration: reg}), 20000, 'adres');
+  try { return await vraag(); } catch { await binnen(reg.pushManager.getSubscription().then(s => s?.unsubscribe()), 5000, 'adres').catch(() => {}); return vraag(); }
 };
 
 /* ---- Google Agenda en reservekopie, via twee Apps Scripts in het CC-account ---- */
