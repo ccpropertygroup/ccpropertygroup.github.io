@@ -1,0 +1,10 @@
+{
+  "id": "./", "name": "CC Property Group", "short_name": "CC Property", "description": "Uren, kosten, agenda en panden van CC Property Group",
+  "lang": "nl-BE", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#050403", "theme_color": "#050403",
+  "icons": [
+    {"src": "icoon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icoon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icoon-vol.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [{"name": "Uren", "url": "./#uren"}, {"name": "Kosten", "url": "./#kosten"}, {"name": "Agenda", "url": "./#agenda"}]
+}
